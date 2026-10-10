@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Datasets: downloaded by training/download.py, never committed
+data/
+
+# Training runs and exported models are large; share them through releases, not git
+runs/
+artifacts/*
+!artifacts/README.md
+
+# Local settings
+.env
+*.local.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

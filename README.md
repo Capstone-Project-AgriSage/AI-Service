@@ -1,0 +1,157 @@
+# AgriSage AI Service — chẩn đoán bệnh lá lúa
+
+Model phân loại ảnh lá lúa (PyTorch, transfer learning) và service FastAPI mà backend AgriSage gọi qua `IAiDiagnosisClient`.
+
+Phạm vi production: 5 lớp, mã trùng với `diseases.code` của backend.
+
+| Mã | Bệnh |
+|---|---|
+| `LEAF_BLAST` | Đạo ôn |
+| `BACTERIAL_LEAF_BLIGHT` | Bạc lá |
+| `BROWN_SPOT` | Đốm nâu |
+| `SHEATH_BLIGHT` | Khô vằn |
+| `HEALTHY` | Lá khỏe |
+
+## Nguyên tắc
+- Service chỉ trả **xác suất đã calibrate** (temperature scaling) kèm top-k. Service **không** quyết định ACCEPTED hay INCONCLUSIVE.
+- Backend áp ngưỡng `minimum_confidence` và `minimum_margin` lấy từ dòng `ai_policy_configs` đang ACTIVE. Vì vậy đổi ngưỡng không cần train lại, và mỗi inference ghi lại policy đã dùng.
+- Kết quả AI chỉ là bằng chứng. Mọi ca đều qua Human Review (`can_review_ai`) trước khi có gợi ý thuốc hay sản phẩm.
+- Không train trên tập test; không chọn ngưỡng bằng tập test.
+
+## Cài đặt (Windows, Python 3.11)
+```
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+```
+
+Cài PyTorch đúng với máy:
+- **GPU NVIDIA** (xem bản CUDA driver hỗ trợ bằng `nvidia-smi`): `pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130`. Driver cũ hơn thì dùng `cu126` thay cho `cu130`.
+- **Không có GPU** (chỉ chạy service hoặc test): `pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu`.
+
+Sau đó cài các thư viện còn lại:
+```
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+## Train
+```
+python -m training.download --source mendeley-hx6f852hw4-v2
+python -m training.prepare  --source mendeley-hx6f852hw4-v2
+python -m training.train    --split splits/mendeley-hx6f852hw4-v2-v1.csv --arch mobilenet_v2
+```
+
+1. **`download`** tải ảnh gốc (1,66 GB) vào `data/raw/` rồi kiểm tra sha256. Thư mục `data/` không đưa vào git.
+2. **`prepare`** kiểm tra dataset, gom ảnh trùng và gần trùng vào một nhóm, rồi chia train/val/test theo nhóm.
+   - Kết quả là `splits/<source>-v1.csv` kèm báo cáo `.md`, cả hai được commit để cả nhóm train trên **cùng một cách chia**.
+   - Clone mới về thì split đã có sẵn: lệnh này chỉ tạo cache ảnh thu nhỏ trong `data/cache/` và kiểm tra ảnh tải về khớp với split.
+3. **`train`** chạy 2 giai đoạn: train phần đầu (head) với backbone đóng băng, rồi fine-tune toàn bộ. Epoch được giữ là epoch có macro F1 trên val tốt nhất. Kết thúc, lệnh tự chạy `training.evaluate`.
+   - Kết quả nằm ở `runs/<thời gian>-<arch>/`: `report.md`, `metrics.json`, `confusion_test.png`, `risk_coverage_test.png`.
+   - `--arch` nhận một trong: `mobilenet_v2`, `mobilenet_v3_small`, `mobilenet_v3_large`, `efficientnet_b0`, `resnet50`.
+   - Xem các tham số khác bằng `python -m training.train -h`.
+   - `--workers` mặc định 0. Trên Windows, mỗi tiến trình nạp dữ liệu tốn khoảng 1 GB RAM, trong khi ảnh trong cache đã nhỏ nên tải trong tiến trình chính là đủ nhanh.
+   - GPU 4 GB chạy được `--batch-size 32`. Nếu báo hết bộ nhớ GPU thì giảm xuống 16.
+
+`report.md` gồm:
+- macro F1 và precision, recall, F1 cho từng lớp;
+- confusion matrix;
+- NLL và ECE trước và sau calibration;
+- các cặp ngưỡng (confidence, margin) gợi ý cho từng mức rủi ro mục tiêu. Ngưỡng được chọn trên val, đo lại trên test, kèm tỉ lệ ảnh **bệnh ngoài phạm vi** (Leaf Scald, Narrow Brown Leaf Spot, Rice Hispa; model chưa từng thấy) mà policy vẫn chấp nhận.
+
+## Export model
+```
+python -m training.export --run runs/<run> --version 0.1.0
+```
+
+Lệnh tạo `artifacts/agrisage-rice-classifier-0.1.0/`:
+- `model.pt`: chỉ có weights;
+- `manifest.json`: kiến trúc, nhãn, kích thước ảnh, temperature, sha256, split và commit đã dùng;
+- `metrics.json` và `report.md`.
+
+Mỗi phiên bản là một thư mục, không ghi đè. `manifest.json` chứa đủ thông tin để điền dòng `ai_models` ở backend. Chia sẻ model qua GitHub Release, không commit vào git.
+
+## Chạy service
+```
+# Chưa có model: trả kết quả GIẢ nhưng lặp lại được, mọi phản hồi có "stub": true
+set AI_STUB=1
+uvicorn agrisage_ai.service.main:app --port 8001
+
+# Có model
+set AI_ARTIFACT_DIR=artifacts\agrisage-rice-classifier-0.1.0
+uvicorn agrisage_ai.service.main:app --port 8001
+```
+
+Tài liệu API tự sinh có ở http://localhost:8001/docs.
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `AI_ARTIFACT_DIR` | — | Thư mục model đã export |
+| `AI_STUB` | tắt | `1` để chạy không cần model (chỉ dùng khi phát triển) |
+| `AI_API_KEY` | — | Có giá trị thì `/v1/*` bắt buộc header `X-Api-Key`. Backend giữ key này như một secret. |
+| `AI_MAX_UPLOAD_BYTES` | 10485760 | Dung lượng ảnh tối đa |
+| `AI_MAX_TOP_K` | 5 | Giới hạn `top_k` |
+| `AI_DEVICE` | `cpu` | `cuda` hoặc `auto` nếu máy chủ có GPU |
+
+Không có `AI_ARTIFACT_DIR` và cũng không có `AI_STUB` thì service từ chối khởi động. Như vậy server cấu hình sai không thể âm thầm trả chẩn đoán giả.
+
+## Hợp đồng với backend
+`POST /v1/inference` gửi dạng `multipart/form-data` với các trường:
+- `image` (bắt buộc): JPEG, PNG hoặc WEBP;
+- `top_k` (mặc định 3);
+- `case_id` (tùy chọn, chỉ để ghi log).
+
+```json
+{
+  "predicted_class_label": "LEAF_BLAST",
+  "confidence": 0.842113,
+  "raw_confidence": 0.913020,
+  "top_predictions": [
+    {"class_label": "LEAF_BLAST", "confidence": 0.842113},
+    {"class_label": "BROWN_SPOT", "confidence": 0.101554},
+    {"class_label": "HEALTHY", "confidence": 0.031090}
+  ],
+  "model_name": "agrisage-rice-classifier",
+  "model_version": "0.1.0",
+  "inference_duration_ms": 83,
+  "stub": false
+}
+```
+Các số trên chỉ minh họa.
+
+- Ánh xạ sang `AiPredictionResult`:
+  - `predicted_class_label` vào `PredictedClassLabel`;
+  - `confidence` vào `Confidence`;
+  - `top_predictions` vào `TopPredictions`;
+  - `model_version` vào `ModelVersion`;
+  - `inference_duration_ms` vào `InferenceDurationMs`.
+- `raw_confidence` và `stub` có thể lưu vào `ai_inferences.raw_output`.
+- `margin` bằng xác suất top-1 trừ top-2, backend tự tính từ `top_predictions`, nên cần `top_k ≥ 2`.
+- Các mã lỗi: `415` sai định dạng, `413` ảnh quá lớn, `422` không phải ảnh đọc được hoặc tham số sai, `401` sai `X-Api-Key`. Backend coi mọi phản hồi không phải 2xx là inference FAILED.
+- `GET /v1/model-info` trả thông tin model đang chạy (name, version, architecture, class_labels, temperature, metrics). `GET /health` dùng cho health check.
+
+## Dữ liệu và ghi công
+Dataset chính: Hasan, M.; Khatun, S.; Raihan, M. A.; et al. (2023). *Rice Leaf Bacterial and Fungal Disease Dataset*, Mendeley Data, V2. doi:10.17632/hx6f852hw4.2, giấy phép CC BY 4.0. Ảnh chụp tại Bangladesh. Đây là giới hạn đã biết: độ chính xác trên ảnh ruộng Việt Nam phải đo riêng.
+
+Chỉ dùng **ảnh gốc** của dataset, không dùng ảnh augment có sẵn: augment sau khi chia tập là cách duy nhất để các bản sao của một ảnh không rơi vào hai tập khác nhau.
+
+## Cấu trúc
+```
+agrisage_ai/            dùng chung cho train và service
+  labels.py             5 lớp, thứ tự output
+  images.py             đọc ảnh an toàn, tiền xử lý dùng chung
+  calibration.py        softmax/temperature, ECE, margin (numpy)
+  models.py             backbone + head, đóng/mở băng
+  artifact.py           lưu/nạp model theo phiên bản, kiểm sha256
+  service/              FastAPI: config, schemas, predictor, main
+training/
+  sources.py            dataset đã biết, giấy phép, ánh xạ thư mục → lớp
+  download.py           tải + kiểm sha256 + giải nén
+  prepare.py            kiểm tra, gom trùng, chia tập, cache
+  data.py               Dataset PyTorch, augmentation
+  train.py              train 2 giai đoạn
+  evaluate.py           calibration, metrics, quét ngưỡng
+  export.py             tạo artifact
+splits/                 cách chia dùng chung (commit)
+tests/
+```

@@ -1,0 +1,7 @@
+# What the inference service needs. PyTorch is installed separately (see README) because the
+# right wheel depends on the machine: CUDA for training, CPU-only is enough to serve.
+fastapi==0.118.0
+uvicorn==0.37.0
+python-multipart==0.0.20
+pillow==11.3.0
+numpy==2.3.3
