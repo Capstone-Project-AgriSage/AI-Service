@@ -1,0 +1,638 @@
+[
+  {
+    "architecture": "probe_clip_b16",
+    "variant": "hold-hx6",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3846
+    ],
+    "test_accuracy": [
+      0.431
+    ],
+    "test_balanced_accuracy": [
+      0.5001
+    ],
+    "test_ece": [
+      0.4997
+    ],
+    "test_nll": [
+      6.7543
+    ],
+    "test_aurc": [
+      0.4606
+    ],
+    "b1_risk": [
+      0.4733
+    ],
+    "b1_coverage": [
+      0.3509
+    ],
+    "b1_ood": [
+      0.325
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.5198
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154104-probe_clip_b16-loso-probe.hold-hx6.s0"
+    ]
+  },
+  {
+    "architecture": "probe_clip_b16",
+    "variant": "hold-kx9",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3255
+    ],
+    "test_accuracy": [
+      0.4333
+    ],
+    "test_balanced_accuracy": [
+      0.4883
+    ],
+    "test_ece": [
+      0.35
+    ],
+    "test_nll": [
+      2.608
+    ],
+    "test_aurc": [
+      0.4211
+    ],
+    "b1_risk": [
+      0.4038
+    ],
+    "b1_coverage": [
+      0.4761
+    ],
+    "b1_ood": [
+      0.2941
+    ],
+    "b2_risk": [
+      0.4042
+    ],
+    "b2_coverage": [
+      0.4313
+    ],
+    "b2_ood": [
+      0.2412
+    ],
+    "temperature": [
+      0.8311
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154215-probe_clip_b16-loso-probe.hold-kx9.s0"
+    ]
+  },
+  {
+    "architecture": "probe_clip_b16",
+    "variant": "hold-sjk",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.1635
+    ],
+    "test_accuracy": [
+      0.2337
+    ],
+    "test_balanced_accuracy": [
+      0.2114
+    ],
+    "test_ece": [
+      0.5107
+    ],
+    "test_nll": [
+      3.3554
+    ],
+    "test_aurc": [
+      0.7796
+    ],
+    "b1_risk": [
+      0.7589
+    ],
+    "b1_coverage": [
+      0.4522
+    ],
+    "b1_ood": [
+      0.5881
+    ],
+    "b2_risk": [
+      0.758
+    ],
+    "b2_coverage": [
+      0.4199
+    ],
+    "b2_ood": [
+      0.56
+    ],
+    "temperature": [
+      0.8622
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154233-probe_clip_b16-loso-probe.hold-sjk.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_base",
+    "variant": "hold-hx6",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3481
+    ],
+    "test_accuracy": [
+      0.3986
+    ],
+    "test_balanced_accuracy": [
+      0.4736
+    ],
+    "test_ece": [
+      0.4924
+    ],
+    "test_nll": [
+      4.5906
+    ],
+    "test_aurc": [
+      0.4224
+    ],
+    "b1_risk": [
+      0.3241
+    ],
+    "b1_coverage": [
+      0.247
+    ],
+    "b1_ood": [
+      0.1885
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.5816
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153749-probe_dinov2_base-loso-probe.hold-hx6.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_base",
+    "variant": "hold-kx9",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3428
+    ],
+    "test_accuracy": [
+      0.4343
+    ],
+    "test_balanced_accuracy": [
+      0.4936
+    ],
+    "test_ece": [
+      0.4171
+    ],
+    "test_nll": [
+      2.6539
+    ],
+    "test_aurc": [
+      0.5572
+    ],
+    "b1_risk": [
+      0.5307
+    ],
+    "b1_coverage": [
+      0.3735
+    ],
+    "b1_ood": [
+      0.1353
+    ],
+    "b2_risk": [
+      0.523
+    ],
+    "b2_coverage": [
+      0.3675
+    ],
+    "b2_ood": [
+      0.1314
+    ],
+    "temperature": [
+      0.9184
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153811-probe_dinov2_base-loso-probe.hold-kx9.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_base",
+    "variant": "hold-sjk",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.331
+    ],
+    "test_accuracy": [
+      0.6342
+    ],
+    "test_balanced_accuracy": [
+      0.6307
+    ],
+    "test_ece": [
+      0.2429
+    ],
+    "test_nll": [
+      2.4975
+    ],
+    "test_aurc": [
+      0.1578
+    ],
+    "b1_risk": [
+      0.1742
+    ],
+    "b1_coverage": [
+      0.5912
+    ],
+    "b1_ood": [
+      0.2722
+    ],
+    "b2_risk": [
+      0.1667
+    ],
+    "b2_coverage": [
+      0.5681
+    ],
+    "b2_ood": [
+      0.2409
+    ],
+    "temperature": [
+      0.7766
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153834-probe_dinov2_base-loso-probe.hold-sjk.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_small",
+    "variant": "hold-hx6",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.308
+    ],
+    "test_accuracy": [
+      0.3654
+    ],
+    "test_balanced_accuracy": [
+      0.4515
+    ],
+    "test_ece": [
+      0.5706
+    ],
+    "test_nll": [
+      10.4471
+    ],
+    "test_aurc": [
+      0.5714
+    ],
+    "b1_risk": [
+      0.0
+    ],
+    "b1_coverage": [
+      0.0
+    ],
+    "b1_ood": [
+      0.0
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.403
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153558-probe_dinov2_small-loso-probe.hold-hx6.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_small",
+    "variant": "hold-kx9",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3166
+    ],
+    "test_accuracy": [
+      0.4074
+    ],
+    "test_balanced_accuracy": [
+      0.4605
+    ],
+    "test_ece": [
+      0.3864
+    ],
+    "test_nll": [
+      2.9509
+    ],
+    "test_aurc": [
+      0.5486
+    ],
+    "b1_risk": [
+      0.5225
+    ],
+    "b1_coverage": [
+      0.2878
+    ],
+    "b1_ood": [
+      0.0902
+    ],
+    "b2_risk": [
+      0.5229
+    ],
+    "b2_coverage": [
+      0.3257
+    ],
+    "b2_ood": [
+      0.102
+    ],
+    "temperature": [
+      1.012
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153607-probe_dinov2_small-loso-probe.hold-kx9.s0"
+    ]
+  },
+  {
+    "architecture": "probe_dinov2_small",
+    "variant": "hold-sjk",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.3116
+    ],
+    "test_accuracy": [
+      0.5081
+    ],
+    "test_balanced_accuracy": [
+      0.4768
+    ],
+    "test_ece": [
+      0.3031
+    ],
+    "test_nll": [
+      2.105
+    ],
+    "test_aurc": [
+      0.325
+    ],
+    "b1_risk": [
+      0.3321
+    ],
+    "b1_coverage": [
+      0.5076
+    ],
+    "b1_ood": [
+      0.537
+    ],
+    "b2_risk": [
+      0.3491
+    ],
+    "b2_coverage": [
+      0.5464
+    ],
+    "b2_ood": [
+      0.5798
+    ],
+    "temperature": [
+      0.8463
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-153615-probe_dinov2_small-loso-probe.hold-sjk.s0"
+    ]
+  },
+  {
+    "architecture": "probe_resnet50",
+    "variant": "hold-hx6",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.2474
+    ],
+    "test_accuracy": [
+      0.299
+    ],
+    "test_balanced_accuracy": [
+      0.3563
+    ],
+    "test_ece": [
+      0.5673
+    ],
+    "test_nll": [
+      6.3134
+    ],
+    "test_aurc": [
+      0.6432
+    ],
+    "b1_risk": [
+      0.6058
+    ],
+    "b1_coverage": [
+      0.2334
+    ],
+    "b1_ood": [
+      0.2481
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.6761
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154308-probe_resnet50-loso-probe.hold-hx6.s0"
+    ]
+  },
+  {
+    "architecture": "probe_resnet50",
+    "variant": "hold-kx9",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.2552
+    ],
+    "test_accuracy": [
+      0.2819
+    ],
+    "test_balanced_accuracy": [
+      0.3216
+    ],
+    "test_ece": [
+      0.517
+    ],
+    "test_nll": [
+      3.4048
+    ],
+    "test_aurc": [
+      0.7764
+    ],
+    "b1_risk": [
+      0.7627
+    ],
+    "b1_coverage": [
+      0.4323
+    ],
+    "b1_ood": [
+      0.3667
+    ],
+    "b2_risk": [
+      0.7583
+    ],
+    "b2_coverage": [
+      0.3914
+    ],
+    "b2_ood": [
+      0.3275
+    ],
+    "temperature": [
+      1.0081
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154325-probe_resnet50-loso-probe.hold-kx9.s0"
+    ]
+  },
+  {
+    "architecture": "probe_resnet50",
+    "variant": "hold-sjk",
+    "seeds": [
+      0
+    ],
+    "test_macro_f1": [
+      0.2035
+    ],
+    "test_accuracy": [
+      0.2762
+    ],
+    "test_balanced_accuracy": [
+      0.2619
+    ],
+    "test_ece": [
+      0.4715
+    ],
+    "test_nll": [
+      3.207
+    ],
+    "test_aurc": [
+      0.7316
+    ],
+    "b1_risk": [
+      0.722
+    ],
+    "b1_coverage": [
+      0.3339
+    ],
+    "b1_ood": [
+      0.3587
+    ],
+    "b2_risk": [
+      0.7232
+    ],
+    "b2_coverage": [
+      0.3871
+    ],
+    "b2_ood": [
+      0.4056
+    ],
+    "temperature": [
+      0.7394
+    ],
+    "seconds_per_epoch": [],
+    "best_epoch": [
+      0
+    ],
+    "parameters_millions": null,
+    "cpu_ms_median": null,
+    "runs": [
+      "20261010-154339-probe_resnet50-loso-probe.hold-sjk.s0"
+    ]
+  }
+]
