@@ -177,7 +177,7 @@ docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%\artifacts\agri
 `Dockerfile` chưa được build thử trên máy phát triển (Docker Desktop không chạy, ổ C còn ít chỗ): build lần đầu trên
 máy demo rồi kiểm `curl localhost:8001/health`.
 
-Tải một model đã phát hành lên máy chủ không có repo train: `python scripts/fetch_model.py --url <asset .zip> --sha256 <hex>`.
+Tải một model đã phát hành lên máy chủ không có repo train: `python scripts/fetch_model.py --url <asset .zip> --sha256 <hex>`. Repo này private nên cần `GITHUB_TOKEN` (quyền đọc repo); script tự đổi URL release của github.com sang URL API và kiểm sha256 trước khi giải nén. Model 0.1.0: https://github.com/Capstone-Project-AgriSage/AI-Service/releases/tag/v0.1.0.
 
 Tài liệu API tự sinh có ở http://localhost:8001/docs.
 
