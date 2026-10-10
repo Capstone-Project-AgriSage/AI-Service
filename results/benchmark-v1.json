@@ -7,6 +7,12 @@
       2,
       3
     ],
+    "test_photos": [
+      176
+    ],
+    "ood_photos": [
+      520
+    ],
     "test_macro_f1": [
       0.9199,
       0.9435,
@@ -97,6 +103,12 @@
       1,
       2,
       3
+    ],
+    "test_photos": [
+      176
+    ],
+    "ood_photos": [
+      520
     ],
     "test_macro_f1": [
       0.9032,
@@ -189,6 +201,12 @@
       2,
       3
     ],
+    "test_photos": [
+      176
+    ],
+    "ood_photos": [
+      520
+    ],
     "test_macro_f1": [
       0.9294,
       0.9304,
@@ -280,6 +298,12 @@
       2,
       3
     ],
+    "test_photos": [
+      176
+    ],
+    "ood_photos": [
+      520
+    ],
     "test_macro_f1": [
       0.8371,
       0.8664,
@@ -370,6 +394,12 @@
       1,
       2,
       3
+    ],
+    "test_photos": [
+      176
+    ],
+    "ood_photos": [
+      520
     ],
     "test_macro_f1": [
       0.9438,

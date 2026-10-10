@@ -111,6 +111,35 @@ duyệt (Human Review) quyết, và không thể nói độ chính xác ngoài �
 nhãn; (2) temperature chọn trên val cùng nguồn không sửa được việc quá tự tin khi đổi nguồn (ECE ngoài miền 0,17–0,60).
 Mỗi ô chỉ một seed, nên chênh lệch dưới khoảng 0,1 chưa đủ để xếp hạng các cách làm.
 
+## Model 0.1.0 (ứng viên cho demo)
+
+ResNet50, augmentation mạnh, label smoothing 0,1, huấn luyện trên **cả ba nguồn** (`splits/pool-all.csv`: 3.032 ảnh
+train, 655 val, 656 test), hai seed (`results/final-v1.md`):
+
+| | Macro F1 test (cùng 3 nguồn) | ECE sau temperature | Độ trễ CPU |
+|---|---|---|---|
+| ResNet50, hai seed | 0,979 ± 0,005 | 0,013 | 56 ms/ảnh |
+
+- **Vì sao ResNet50:** F1 cao nhất (0,945) và AURC ngang nhóm đầu trong `results/benchmark-v1.md` (5 kiến trúc × 3
+  seed); accuracy ngoài miền không kém MobileNetV2 trong leave-one-source-out (0,37/0,56/0,51 so với 0,41/0,49/0,38). 56 ms/ảnh trên CPU là đủ cho một cửa hàng. MobileNetV3-large
+  (15 ms) chưa được đo ngoài miền nên chưa chọn. Seed xuất ra được chọn theo F1 trên **val** (0,9836 so với 0,9773).
+- **Temperature = 1,87**, không phải 0,49 như trên val cùng nguồn. 1,87 được fit trên các câu trả lời của các nguồn bị
+  giữ lại (`results/shift-v1.md`, `training.shift_calibration`): với temperature cùng nguồn, model báo tự tin 0,97 trên
+  nguồn có accuracy 0,37. Hệ quả: xác suất hiển thị trên ảnh giống dữ liệu train thấp hơn thực tế (trung bình 0,63 so
+  với accuracy 0,98); trên nguồn lạ nó gần đúng hơn (tự tin trung bình 0,46, accuracy 0,48, ECE 0,13 thay vì 0,17–0,60).
+- **Ngưỡng policy là quy ước hiển thị, không phải cam kết độ tin cậy.** `policy-1`: confidence ≥ 0,60 và margin ≥ 0,20.
+  Trên val cùng nguồn nó chấp nhận 68% ảnh với 0% sai; trên các nguồn lạ gộp lại chấp nhận 22% ảnh và 56% trong số đó sai
+  (21% trên kx9, 25% trên sjk với chỉ 36 ảnh được chấp nhận, 64% trên hx6). Không cặp ngưỡng nào giữ sai ≤ 30% trên nguồn lạ. Vì vậy mọi ca vẫn do người
+  duyệt, và không được trình bày "đạt ngưỡng" như một độ chính xác.
+- Ảnh bệnh ngoài 4 bệnh (Leaf Scald...) vẫn bị gán nhãn một trong 5 lớp, đôi khi với confidence cao (ví dụ 0,64): đây là
+  giới hạn đã biết của bộ phân loại đóng 5 lớp.
+- Kiểm tra artifact trả lời giống run: `python -m training.verify_artifact --artifact artifacts/agrisage-rice-classifier-0.1.0
+  --run runs/<run>` (60 ảnh test gốc: trùng lớp 100%, lệch xác suất trung bình 0,008).
+
+```
+python -m training.export --run runs/<run> --version 0.1.0 --shift-calibration results/shift-v1.json
+```
+
 ## Export model
 ```
 python -m training.export --run runs/<run> --version 0.1.0

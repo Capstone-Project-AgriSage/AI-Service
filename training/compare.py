@@ -71,6 +71,8 @@ def build_rows(runs: dict, latency: dict) -> list[dict]:
             "architecture": arch,
             "variant": variant,
             "seeds": sorted(i["config"]["seed"] for i in items),
+            "test_photos": sorted({t["n"] for t in tests if "n" in t}),
+            "ood_photos": sorted({i["metrics"]["ood_count"] for i in items if "ood_count" in i["metrics"]}),
             "test_macro_f1": [t["macro_f1"] for t in tests],
             "test_accuracy": [t["accuracy"] for t in tests],
             "test_balanced_accuracy": [t["balanced_accuracy"] for t in tests],
@@ -93,32 +95,38 @@ def build_rows(runs: dict, latency: dict) -> list[dict]:
     return rows
 
 
+def _sizes(values: list[int]) -> str:
+    return "/".join(str(v) for v in values) if values else "—"
+
+
 def render(group: str, rows: list[dict], latency_machine: dict | None) -> str:
     lines = [
         f"# Experiment group `{group}`", "",
-        "Mean ± standard deviation over seeds. All numbers are on the **test** split (176 photos); thresholds were "
-        "chosen on val. A different seed changes the head initialisation, the augmentation and the batch order, not "
-        "the split.", "",
-        "| Model | Variant | Seeds | Macro F1 | Accuracy | Balanced acc. | ECE (calibrated) | NLL | AURC | "
+        "Mean ± standard deviation over seeds. All numbers are on the **test** split (its size is in the `Test` "
+        "column); thresholds were chosen on val. A different seed changes the head initialisation, the augmentation "
+        "and the batch order, not the split.", "",
+        "| Model | Variant | Seeds | Test | Macro F1 | Accuracy | Balanced acc. | ECE (calibrated) | NLL | AURC | "
         "Params (M) | CPU ms/photo |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         lines.append(
-            f"| {r['architecture']} | {r['variant']} | {len(r['seeds'])} | {fmt(r['test_macro_f1'])} | "
+            f"| {r['architecture']} | {r['variant']} | {len(r['seeds'])} | {_sizes(r['test_photos'])} | "
+            f"{fmt(r['test_macro_f1'])} | "
             f"{fmt(r['test_accuracy'])} | {fmt(r['test_balanced_accuracy'])} | {fmt(r['test_ece'])} | "
             f"{fmt(r['test_nll'])} | {fmt(r['test_aurc'], 4)} | "
             f"{r['parameters_millions'] if r['parameters_millions'] is not None else '—'} | "
             f"{r['cpu_ms_median'] if r['cpu_ms_median'] is not None else '—'} |")
 
     lines += ["", f"## Reject policies at {COVERAGE_FOR_TABLE:.0%} target coverage", "",
-              "Risk = errors among accepted photos; out-of-scope = share of 520 photos of diseases the model never "
-              "saw that the policy still accepts (lower is better).", "",
-              "| Model | Variant | B1 coverage | B1 risk | B1 out-of-scope | B2 coverage | B2 risk | B2 out-of-scope |",
-              "|---|---|---|---|---|---|---|---|"]
+              "Risk = errors among accepted photos; out-of-scope = share of the photos of diseases the model never "
+              "saw (`Out-of-scope photos`) that the policy still accepts (lower is better).", "",
+              "| Model | Variant | Out-of-scope photos | B1 coverage | B1 risk | B1 out-of-scope | B2 coverage | B2 risk "
+              "| B2 out-of-scope |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         lines.append(
-            f"| {r['architecture']} | {r['variant']} | {fmt(r['b1_coverage'], 1, True)}% | "
+            f"| {r['architecture']} | {r['variant']} | {_sizes(r['ood_photos'])} | {fmt(r['b1_coverage'], 1, True)}% | "
             f"{fmt(r['b1_risk'], 1, True)}% | {fmt(r['b1_ood'], 1, True)}% | {fmt(r['b2_coverage'], 1, True)}% | "
             f"{fmt(r['b2_risk'], 1, True)}% | {fmt(r['b2_ood'], 1, True)}% |")
 

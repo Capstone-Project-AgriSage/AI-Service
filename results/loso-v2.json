@@ -5,6 +5,12 @@
     "seeds": [
       1
     ],
+    "test_photos": [
+      1174
+    ],
+    "ood_photos": [
+      520
+    ],
     "test_macro_f1": [
       0.3036
     ],
@@ -55,6 +61,12 @@
     "variant": "hold-kx9",
     "seeds": [
       1
+    ],
+    "test_photos": [
+      1004
+    ],
+    "ood_photos": [
+      510
     ],
     "test_macro_f1": [
       0.4074
@@ -112,6 +124,12 @@
     "variant": "hold-sjk",
     "seeds": [
       1
+    ],
+    "test_photos": [
+      2165
+    ],
+    "ood_photos": [
+      959
     ],
     "test_macro_f1": [
       0.3253
