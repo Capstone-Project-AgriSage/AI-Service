@@ -1,0 +1,167 @@
+[
+  {
+    "architecture": "mobilenet_v2",
+    "variant": "hold-hx6",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.3483
+    ],
+    "test_accuracy": [
+      0.4106
+    ],
+    "test_balanced_accuracy": [
+      0.459
+    ],
+    "test_ece": [
+      0.5174
+    ],
+    "test_nll": [
+      6.0741
+    ],
+    "test_aurc": [
+      0.4701
+    ],
+    "b1_risk": [
+      0.4309
+    ],
+    "b1_coverage": [
+      0.3203
+    ],
+    "b1_ood": [
+      0.2904
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.7976
+    ],
+    "seconds_per_epoch": [
+      21.35
+    ],
+    "best_epoch": [
+      17
+    ],
+    "parameters_millions": 2.23,
+    "cpu_ms_median": 14.6,
+    "runs": [
+      "20261010-140657-mobilenet_v2-loso-v1.hold-hx6.s1"
+    ]
+  },
+  {
+    "architecture": "mobilenet_v2",
+    "variant": "hold-kx9",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.3564
+    ],
+    "test_accuracy": [
+      0.491
+    ],
+    "test_balanced_accuracy": [
+      0.5004
+    ],
+    "test_ece": [
+      0.2061
+    ],
+    "test_nll": [
+      1.5186
+    ],
+    "test_aurc": [
+      0.3988
+    ],
+    "b1_risk": [
+      0.2591
+    ],
+    "b1_coverage": [
+      0.1922
+    ],
+    "b1_ood": [
+      0.0529
+    ],
+    "b2_risk": [
+      0.253
+    ],
+    "b2_coverage": [
+      0.1653
+    ],
+    "b2_ood": [
+      0.0471
+    ],
+    "temperature": [
+      1.0439
+    ],
+    "seconds_per_epoch": [
+      21.98
+    ],
+    "best_epoch": [
+      11
+    ],
+    "parameters_millions": 2.23,
+    "cpu_ms_median": 14.6,
+    "runs": [
+      "20261010-141609-mobilenet_v2-loso-v1.hold-kx9.s1"
+    ]
+  },
+  {
+    "architecture": "mobilenet_v2",
+    "variant": "hold-sjk",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.2009
+    ],
+    "test_accuracy": [
+      0.3834
+    ],
+    "test_balanced_accuracy": [
+      0.3492
+    ],
+    "test_ece": [
+      0.3561
+    ],
+    "test_nll": [
+      2.742
+    ],
+    "test_aurc": [
+      0.4476
+    ],
+    "b1_risk": [
+      0.2346
+    ],
+    "b1_coverage": [
+      0.1497
+    ],
+    "b1_ood": [
+      0.1084
+    ],
+    "b2_risk": [
+      0.2369
+    ],
+    "b2_coverage": [
+      0.1501
+    ],
+    "b2_ood": [
+      0.1095
+    ],
+    "temperature": [
+      1.23
+    ],
+    "seconds_per_epoch": [
+      15.23
+    ],
+    "best_epoch": [
+      30
+    ],
+    "parameters_millions": 2.23,
+    "cpu_ms_median": 14.6,
+    "runs": [
+      "20261010-142324-mobilenet_v2-loso-v1.hold-sjk.s1"
+    ]
+  }
+]

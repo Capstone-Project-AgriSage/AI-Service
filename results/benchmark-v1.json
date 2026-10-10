@@ -1,0 +1,457 @@
+[
+  {
+    "architecture": "efficientnet_b0",
+    "variant": "base",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "test_macro_f1": [
+      0.9199,
+      0.9435,
+      0.9053
+    ],
+    "test_accuracy": [
+      0.9148,
+      0.9432,
+      0.9034
+    ],
+    "test_balanced_accuracy": [
+      0.9203,
+      0.9444,
+      0.9124
+    ],
+    "test_ece": [
+      0.1096,
+      0.0812,
+      0.0848
+    ],
+    "test_nll": [
+      0.2735,
+      0.2314,
+      0.2997
+    ],
+    "test_aurc": [
+      0.0078,
+      0.0099,
+      0.0193
+    ],
+    "b1_risk": [
+      0.0,
+      0.0197,
+      0.0252
+    ],
+    "b1_coverage": [
+      0.7102,
+      0.8636,
+      0.6761
+    ],
+    "b1_ood": [
+      0.2712,
+      0.2846,
+      0.2231
+    ],
+    "b2_risk": [
+      0.0,
+      0.0196,
+      0.0254
+    ],
+    "b2_coverage": [
+      0.7557,
+      0.8693,
+      0.6705
+    ],
+    "b2_ood": [
+      0.375,
+      0.3038,
+      0.2192
+    ],
+    "temperature": [
+      1.8426,
+      2.0115,
+      1.5029
+    ],
+    "seconds_per_epoch": [
+      7.7,
+      8.66,
+      9.04
+    ],
+    "best_epoch": [
+      15,
+      20,
+      12
+    ],
+    "parameters_millions": 4.01,
+    "cpu_ms_median": 19.4,
+    "runs": [
+      "20261010-133513-efficientnet_b0-benchmark-v1.base.s1",
+      "20261010-133841-efficientnet_b0-benchmark-v1.base.s2",
+      "20261010-134256-efficientnet_b0-benchmark-v1.base.s3"
+    ]
+  },
+  {
+    "architecture": "mobilenet_v2",
+    "variant": "base",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "test_macro_f1": [
+      0.9032,
+      0.8843,
+      0.9034
+    ],
+    "test_accuracy": [
+      0.8977,
+      0.8807,
+      0.9034
+    ],
+    "test_balanced_accuracy": [
+      0.9062,
+      0.8877,
+      0.9097
+    ],
+    "test_ece": [
+      0.0548,
+      0.064,
+      0.0927
+    ],
+    "test_nll": [
+      0.3404,
+      0.351,
+      0.3797
+    ],
+    "test_aurc": [
+      0.0164,
+      0.0247,
+      0.0278
+    ],
+    "b1_risk": [
+      0.0345,
+      0.0559,
+      0.0429
+    ],
+    "b1_coverage": [
+      0.8239,
+      0.8125,
+      0.7955
+    ],
+    "b1_ood": [
+      0.4365,
+      0.5192,
+      0.4385
+    ],
+    "b2_risk": [
+      0.0473,
+      0.06,
+      0.0288
+    ],
+    "b2_coverage": [
+      0.8409,
+      0.8523,
+      0.7898
+    ],
+    "b2_ood": [
+      0.5,
+      0.6,
+      0.4577
+    ],
+    "temperature": [
+      1.4135,
+      0.9442,
+      1.1687
+    ],
+    "seconds_per_epoch": [
+      8.34,
+      9.65,
+      10.54
+    ],
+    "best_epoch": [
+      19,
+      13,
+      13
+    ],
+    "parameters_millions": 2.23,
+    "cpu_ms_median": 14.6,
+    "runs": [
+      "20261010-130531-mobilenet_v2-benchmark-v1.base.s1",
+      "20261010-130941-mobilenet_v2-benchmark-v1.base.s2",
+      "20261010-131336-mobilenet_v2-benchmark-v1.base.s3"
+    ]
+  },
+  {
+    "architecture": "mobilenet_v3_large",
+    "variant": "base",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "test_macro_f1": [
+      0.9294,
+      0.9304,
+      0.9126
+    ],
+    "test_accuracy": [
+      0.9205,
+      0.9261,
+      0.9091
+    ],
+    "test_balanced_accuracy": [
+      0.9258,
+      0.9284,
+      0.9165
+    ],
+    "test_ece": [
+      0.045,
+      0.0751,
+      0.0564
+    ],
+    "test_nll": [
+      0.2937,
+      0.2533,
+      0.2892
+    ],
+    "test_aurc": [
+      0.0163,
+      0.0111,
+      0.0103
+    ],
+    "b1_risk": [
+      0.0405,
+      0.0154,
+      0.0213
+    ],
+    "b1_coverage": [
+      0.8409,
+      0.7386,
+      0.8011
+    ],
+    "b1_ood": [
+      0.3654,
+      0.2135,
+      0.325
+    ],
+    "b2_risk": [
+      0.0411,
+      0.0148,
+      0.0213
+    ],
+    "b2_coverage": [
+      0.8295,
+      0.767,
+      0.8011
+    ],
+    "b2_ood": [
+      0.3558,
+      0.2558,
+      0.325
+    ],
+    "temperature": [
+      2.2595,
+      2.9173,
+      2.5952
+    ],
+    "seconds_per_epoch": [
+      8.9,
+      8.79,
+      7.28
+    ],
+    "best_epoch": [
+      20,
+      32,
+      27
+    ],
+    "parameters_millions": 4.21,
+    "cpu_ms_median": 14.9,
+    "runs": [
+      "20261010-132053-mobilenet_v3_large-benchmark-v1.base.s1",
+      "20261010-132520-mobilenet_v3_large-benchmark-v1.base.s2",
+      "20261010-133047-mobilenet_v3_large-benchmark-v1.base.s3"
+    ]
+  },
+  {
+    "architecture": "mobilenet_v3_small",
+    "variant": "base",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "test_macro_f1": [
+      0.8371,
+      0.8664,
+      0.8786
+    ],
+    "test_accuracy": [
+      0.8352,
+      0.8523,
+      0.8693
+    ],
+    "test_balanced_accuracy": [
+      0.8419,
+      0.8647,
+      0.8783
+    ],
+    "test_ece": [
+      0.0776,
+      0.0629,
+      0.0647
+    ],
+    "test_nll": [
+      0.4394,
+      0.4279,
+      0.3694
+    ],
+    "test_aurc": [
+      0.0394,
+      0.0284,
+      0.0297
+    ],
+    "b1_risk": [
+      0.0821,
+      0.0567,
+      0.0634
+    ],
+    "b1_coverage": [
+      0.7614,
+      0.8011,
+      0.8068
+    ],
+    "b1_ood": [
+      0.4885,
+      0.4596,
+      0.4865
+    ],
+    "b2_risk": [
+      0.084,
+      0.0593,
+      0.0584
+    ],
+    "b2_coverage": [
+      0.7443,
+      0.767,
+      0.7784
+    ],
+    "b2_ood": [
+      0.4885,
+      0.4519,
+      0.4462
+    ],
+    "temperature": [
+      1.4882,
+      1.9066,
+      1.9185
+    ],
+    "seconds_per_epoch": [
+      9.28,
+      6.7,
+      6.49
+    ],
+    "best_epoch": [
+      10,
+      18,
+      24
+    ],
+    "parameters_millions": 1.52,
+    "cpu_ms_median": 7.6,
+    "runs": [
+      "20261010-131749-mobilenet_v3_small-benchmark-v1.base.s3",
+      "20261010-135641-mobilenet_v3_small-benchmark-v1.base.s1",
+      "20261010-135947-mobilenet_v3_small-benchmark-v1.base.s2"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "base",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "test_macro_f1": [
+      0.9438,
+      0.9356,
+      0.9555
+    ],
+    "test_accuracy": [
+      0.9432,
+      0.9318,
+      0.9545
+    ],
+    "test_balanced_accuracy": [
+      0.9456,
+      0.9423,
+      0.9615
+    ],
+    "test_ece": [
+      0.0609,
+      0.0337,
+      0.0713
+    ],
+    "test_nll": [
+      0.2532,
+      0.2034,
+      0.2419
+    ],
+    "test_aurc": [
+      0.0106,
+      0.0072,
+      0.0182
+    ],
+    "b1_risk": [
+      0.0274,
+      0.0137,
+      0.0204
+    ],
+    "b1_coverage": [
+      0.8295,
+      0.8295,
+      0.8352
+    ],
+    "b1_ood": [
+      0.2788,
+      0.3288,
+      0.2942
+    ],
+    "b2_risk": [
+      0.0268,
+      0.0138,
+      0.0204
+    ],
+    "b2_coverage": [
+      0.8466,
+      0.8239,
+      0.8352
+    ],
+    "b2_ood": [
+      0.3,
+      0.3135,
+      0.2692
+    ],
+    "temperature": [
+      1.8222,
+      1.6879,
+      1.9968
+    ],
+    "seconds_per_epoch": [
+      9.48,
+      9.91,
+      8.84
+    ],
+    "best_epoch": [
+      18,
+      22,
+      14
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261010-134649-resnet50-benchmark-v1.base.s2",
+      "20261010-135126-resnet50-benchmark-v1.base.s3",
+      "20261010-140326-resnet50-benchmark-v1.base.s1"
+    ]
+  }
+]
