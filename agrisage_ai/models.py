@@ -14,7 +14,8 @@ from torch import nn
 from .images import IMAGENET_MEAN, IMAGENET_STD
 
 # Candidates from the experiment plan (AI master document §18-20); EfficientNet-B0 as an extra comparison.
-ARCHITECTURES = ("mobilenet_v2", "mobilenet_v3_small", "mobilenet_v3_large", "efficientnet_b0", "resnet50")
+ARCHITECTURES = ("mobilenet_v2", "mobilenet_v3_small", "mobilenet_v3_large", "efficientnet_b0", "resnet50",
+                 "convnext_tiny")
 
 # The name of the module that holds the classification head in each torchvision model.
 _HEAD = {
@@ -23,6 +24,7 @@ _HEAD = {
     "mobilenet_v3_large": "classifier",
     "efficientnet_b0": "classifier",
     "resnet50": "fc",
+    "convnext_tiny": "classifier",
 }
 
 

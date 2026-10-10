@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 
 from agrisage_ai.labels import CLASS_CODES
 from agrisage_ai.models import ARCHITECTURES, build_model, head_parameters, pick_device, set_backbone_trainable
-from training.data import CachedPhotos, read_split
+from training.data import AUGMENT_LEVELS, CachedPhotos, read_split
 from training.provenance import file_sha256, git_commit
 
 RUNS_DIR = Path("runs")
@@ -109,6 +109,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--dropout", type=float, default=0.2)
     parser.add_argument("--class-weights", choices=("balanced", "none"), default="balanced")
+    parser.add_argument("--augment", choices=AUGMENT_LEVELS, default="mild")
+    parser.add_argument("--label-smoothing", type=float, default=0.0)
     parser.add_argument("--patience", type=int, default=8, help="fine-tune epochs without a better val macro F1")
     parser.add_argument("--seed", type=int, default=42)
     # 0 = load photos in the main process. The cached photos are small, so this is fast enough, and on Windows every
@@ -138,7 +140,8 @@ def main(argv: list[str] | None = None) -> None:
     print(f"run {run_dir} on {device}: " + ", ".join(f"{s} {len(v)}" for s, v in subsets.items()))
 
     def loader(split: str, train: bool) -> DataLoader:
-        dataset = CachedPhotos(subsets[split], args.cache_short_side, args.input_size, args.resize_short_side, train)
+        dataset = CachedPhotos(subsets[split], args.cache_short_side, args.input_size, args.resize_short_side, train,
+                               augment=args.augment)
         workers = args.workers if train else 0  # evaluation passes are short; extra processes cost more than they save
         return DataLoader(dataset, batch_size=args.batch_size, shuffle=train, num_workers=workers,
                           pin_memory=device.type == "cuda", persistent_workers=workers > 0, drop_last=False)
@@ -146,7 +149,8 @@ def main(argv: list[str] | None = None) -> None:
     train_loader, val_loader = loader("train", True), loader("val", False)
     model = build_model(args.arch, len(CLASS_CODES), pretrained=True, dropout=args.dropout).to(device)
     weights = class_weights(train_loader.dataset.targets(), args.class_weights)
-    criterion = nn.CrossEntropyLoss(weight=weights.to(device) if weights is not None else None)
+    criterion = nn.CrossEntropyLoss(weight=weights.to(device) if weights is not None else None,
+                                    label_smoothing=args.label_smoothing)
     scaler = torch.amp.GradScaler(device.type, enabled=device.type == "cuda")
 
     history, best = [], {"f1": -1.0, "loss": float("inf"), "epoch": 0, "state": None}

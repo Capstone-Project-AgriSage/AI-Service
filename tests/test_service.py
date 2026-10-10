@@ -138,3 +138,12 @@ def test_an_artifact_version_is_never_overwritten(tiny_artifact):
     model = build_model("mobilenet_v3_small", len(CLASS_CODES), pretrained=False)
     with pytest.raises(FileExistsError):
         artifact.save(tiny_artifact, model, artifact.load_manifest(tiny_artifact))
+
+
+def test_every_listed_architecture_builds_with_five_logits():
+    from agrisage_ai.models import ARCHITECTURES
+
+    for architecture in ARCHITECTURES:
+        model = build_model(architecture, len(CLASS_CODES), pretrained=False).eval()
+        with torch.inference_mode():
+            assert model(torch.zeros(1, 3, 224, 224)).shape == (1, len(CLASS_CODES)), architecture
