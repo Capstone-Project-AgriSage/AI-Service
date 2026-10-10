@@ -94,6 +94,23 @@ Các split `pool-hold-*.csv` và `pool-all.csv` đã nằm trong repo.
 > ngoài miền (xem `results/external-baseline-mobilenet_v2.md`). Đừng dùng điểm trên test cùng nguồn để nói về chất
 > lượng ngoài đồng ruộng.
 
+**Kết quả leave-one-source-out** (một seed; accuracy trên nguồn bị giữ lại). Không cách nào thử được đưa việc nhận
+đúng loại bệnh trên nguồn ảnh khác lên mức dùng được:
+
+| Cách làm | Giữ lại hx6 | Giữ lại kx9 | Giữ lại sjk | Bảng |
+|---|---|---|---|---|
+| mobilenet_v2, fine-tune, gộp 2 nguồn còn lại | 0,41 | 0,49 | 0,38 | `results/loso-v1.md` |
+| resnet50, fine-tune, augmentation mạnh + label smoothing 0,1 | 0,37 | 0,56 | 0,51 | `results/loso-v2.md` |
+| DINOv2-base, đặc trưng đóng băng + linear probe | 0,40 | 0,43 | 0,63 | `results/loso-probe.md` |
+| CLIP ViT-B/16, đặc trưng đóng băng + linear probe | 0,43 | 0,43 | 0,23 | `results/loso-probe.md` |
+| DINOv2-small, đặc trưng đóng băng + linear probe | 0,37 | 0,41 | 0,51 | `results/loso-probe.md` |
+| ResNet50 (ImageNet), đặc trưng đóng băng + linear probe | 0,30 | 0,28 | 0,28 | `results/loso-probe.md` |
+
+Accuracy cùng nguồn của các model fine-tune là 0,92–0,99. Rút ra hai điều: (1) kết luận về loại bệnh phải do người
+duyệt (Human Review) quyết, và không thể nói độ chính xác ngoài đồng ruộng Việt Nam khi chưa có ảnh Việt Nam được gán
+nhãn; (2) temperature chọn trên val cùng nguồn không sửa được việc quá tự tin khi đổi nguồn (ECE ngoài miền 0,17–0,60).
+Mỗi ô chỉ một seed, nên chênh lệch dưới khoảng 0,1 chưa đủ để xếp hạng các cách làm.
+
 ## Export model
 ```
 python -m training.export --run runs/<run> --version 0.1.0
@@ -119,14 +136,14 @@ uvicorn agrisage_ai.service.main:app --port 8001
 
 Hoặc dùng script cho Windows (đọc `AI_API_KEY` từ biến môi trường):
 ```
-.\scripts\serve.ps1 -Artifact artifactsgrisage-rice-classifier-0.1.0
+.\scripts\serve.ps1 -Artifact artifacts\agrisage-rice-classifier-0.1.0
 .\scripts\serve.ps1 -Stub
 ```
 
 Docker (chỉ chạy service, CPU, không có code train hay dataset):
 ```
 docker build -t agrisage-ai .
-docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%rtifactsgrisage-rice-classifier-0.1.0:/models/current:ro" agrisage-ai
+docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%\artifacts\agrisage-rice-classifier-0.1.0:/models/current:ro" agrisage-ai
 ```
 `Dockerfile` chưa được build thử trên máy phát triển (Docker Desktop không chạy, ổ C còn ít chỗ): build lần đầu trên
 máy demo rồi kiểm `curl localhost:8001/health`.

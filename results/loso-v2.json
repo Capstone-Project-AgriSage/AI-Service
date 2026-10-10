@@ -1,0 +1,167 @@
+[
+  {
+    "architecture": "resnet50",
+    "variant": "hold-hx6",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.3036
+    ],
+    "test_accuracy": [
+      0.3739
+    ],
+    "test_balanced_accuracy": [
+      0.415
+    ],
+    "test_ece": [
+      0.5955
+    ],
+    "test_nll": [
+      5.3782
+    ],
+    "test_aurc": [
+      0.5863
+    ],
+    "b1_risk": [
+      0.6121
+    ],
+    "b1_coverage": [
+      0.6499
+    ],
+    "b1_ood": [
+      0.6404
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.3889
+    ],
+    "seconds_per_epoch": [
+      36.28
+    ],
+    "best_epoch": [
+      33
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261010-154351-resnet50-loso-v2.hold-hx6.s1"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "hold-kx9",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.4074
+    ],
+    "test_accuracy": [
+      0.5588
+    ],
+    "test_balanced_accuracy": [
+      0.6047
+    ],
+    "test_ece": [
+      0.2529
+    ],
+    "test_nll": [
+      1.3531
+    ],
+    "test_aurc": [
+      0.2649
+    ],
+    "b1_risk": [
+      0.1965
+    ],
+    "b1_coverage": [
+      0.3446
+    ],
+    "b1_ood": [
+      0.3216
+    ],
+    "b2_risk": [
+      0.2011
+    ],
+    "b2_coverage": [
+      0.3516
+    ],
+    "b2_ood": [
+      0.3294
+    ],
+    "temperature": [
+      0.4837
+    ],
+    "seconds_per_epoch": [
+      36.79
+    ],
+    "best_epoch": [
+      15
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261010-160527-resnet50-loso-v2.hold-kx9.s1"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "hold-sjk",
+    "seeds": [
+      1
+    ],
+    "test_macro_f1": [
+      0.3253
+    ],
+    "test_accuracy": [
+      0.5072
+    ],
+    "test_balanced_accuracy": [
+      0.4916
+    ],
+    "test_ece": [
+      0.1664
+    ],
+    "test_nll": [
+      1.4708
+    ],
+    "test_aurc": [
+      0.3951
+    ],
+    "b1_risk": [
+      0.2209
+    ],
+    "b1_coverage": [
+      0.0397
+    ],
+    "b1_ood": [
+      0.0052
+    ],
+    "b2_risk": [
+      0.2113
+    ],
+    "b2_coverage": [
+      0.0328
+    ],
+    "b2_ood": [
+      0.0031
+    ],
+    "temperature": [
+      0.5502
+    ],
+    "seconds_per_epoch": [
+      27.4
+    ],
+    "best_epoch": [
+      23
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261010-161959-resnet50-loso-v2.hold-sjk.s1"
+    ]
+  }
+]
