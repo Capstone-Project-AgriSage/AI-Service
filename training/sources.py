@@ -27,6 +27,9 @@ class Source:
     files: tuple[RemoteFile, ...]
     # Normalised class-folder name -> production class code, or OUT_OF_SCOPE.
     class_map: dict[str, str] = field(default_factory=dict)
+    # "internal": split into train / val / test and trained on. "external": never trained on; every photo is a test
+    # photo of a different camera, place and season, used to see how far the model and its policy generalise.
+    role: str = "internal"
 
 
 def normalise(name: str) -> str:
@@ -65,4 +68,57 @@ MENDELEY_RICE_V2 = Source(
     },
 )
 
-SOURCES = {source.key: source for source in (MENDELEY_RICE_V2,)}
+# Smartphone photos taken in paddy fields, labels checked by agricultural experts. No Leaf Blast, no Sheath Blight.
+MENDELEY_RICELEAFBD_SYLHET = Source(
+    key="mendeley-kx9rx8p2mz-v1",
+    title="RiceLeafBD: A Real-Field Image Dataset for Rice Leaf Disease Detection and Classification in Bangladesh",
+    page="https://data.mendeley.com/datasets/kx9rx8p2mz/1",
+    licence="CC BY 4.0",
+    citation="Daffodil International University and Leading University (2025). RiceLeafBD (Sylhet, Dhaka), "
+             "Mendeley Data, V1. doi:10.17632/kx9rx8p2mz.1",
+    files=(
+        RemoteFile(
+            url="https://data.mendeley.com/public-files/datasets/kx9rx8p2mz/files/"
+            "fdab2bd9-ed8b-4156-8d96-0b5d8f18f4ed/file_downloaded",
+            filename="Original Images.zip",
+            sha256="3280cc176c2ee9f6ee4386e5728623fc7e8f9204b31c50f4ebb303edc52d9c83",
+            size=497_906_237,
+        ),
+    ),
+    class_map={
+        "bacterialleafblight": "BACTERIAL_LEAF_BLIGHT",
+        "brownspot": "BROWN_SPOT",
+        "healthyleaf": "HEALTHY",
+        "tungrovirus": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
+# Smartphone photos from Dhaka district, October-November 2024. No Bacterial Leaf Blight, no Brown Spot.
+MENDELEY_RICELEAFBD_DHAKA = Source(
+    key="mendeley-sjkptpgv79-v1",
+    title="RiceLeafBD: A Field-Collected Rice Leaf Disease Dataset from Bangladesh (Dhaka)",
+    page="https://data.mendeley.com/datasets/sjkptpgv79/1",
+    licence="CC BY 4.0",
+    citation="Daffodil International University (2025). RiceLeafBD (Savar, Dhaka), Mendeley Data, V1. "
+             "doi:10.17632/sjkptpgv79.1",
+    files=(
+        RemoteFile(
+            url="https://data.mendeley.com/public-files/datasets/sjkptpgv79/files/"
+            "4f00535b-3d8e-47a0-b9ec-ad5ed263e6ab/file_downloaded",
+            filename="RiceLeafBD.rar",
+            sha256="ea5da4b300af32998d4d2c396f5033b3d82843f5e9629a15bfc1131f744c9d2b",
+            size=21_642_468,
+        ),
+    ),
+    class_map={
+        "blast": "LEAF_BLAST",
+        "sheathblight": "SHEATH_BLIGHT",
+        "normalleaf": "HEALTHY",
+        "narrowbrownspot": OUT_OF_SCOPE,
+        "tungro": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
+SOURCES = {source.key: source for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA)}

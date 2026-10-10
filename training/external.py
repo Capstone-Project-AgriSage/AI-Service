@@ -1,0 +1,208 @@
+"""Evaluate a trained run on external datasets, with the temperature and thresholds it froze on the source data.
+
+    python -m training.external --run runs/<run> --source mendeley-kx9rx8p2mz-v1 mendeley-sjkptpgv79-v1
+
+An external dataset (training.sources, role "external") comes from other places, cameras and seasons than the data
+the model was trained and tuned on. Nothing here fits anything: the temperature and the (confidence, margin)
+thresholds are read from the run's metrics.json, where they were chosen on source validation only (Task 4 §18, §22).
+
+What it reports, per external source:
+  - accuracy, per-class recall, macro F1 over the classes the source actually has, confusion matrix, ECE;
+  - the frozen policies (B1 confidence only, B2 confidence + margin) at each coverage target: coverage and risk on the
+    external photos next to the source test numbers, and how many photos of diseases outside the five classes
+    (Tungro, Narrow Brown Spot, ...) the policy still accepts;
+  - near-duplicates between the external photos and the source train / val / test photos (a leak would inflate it).
+A class the source does not have is absent from the denominators; predicting it for another class is still an error.
+Writes external_<source>.json and .md into the run folder.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import imagehash
+import numpy as np
+import torch
+from PIL import Image
+from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_support
+from torch.utils.data import DataLoader
+
+from agrisage_ai.calibration import confidence_and_margin, expected_calibration_error, softmax
+from agrisage_ai.labels import CLASS_CODES
+from agrisage_ai.models import build_model, pick_device
+from training.data import NOT_A_CLASS, CachedPhotos, Record, read_split
+from training.evaluate import COVERAGE_TARGETS, selective
+from training.prepare import SPLITS_DIR, cache_dir
+from training.provenance import utf8_console
+from training.sources import SOURCES
+
+NEAR_COPY_DISTANCE = 6
+
+
+def logits_for(model, records: list[Record], config: dict, device, batch_size: int = 64) -> np.ndarray:
+    dataset = CachedPhotos(records, config["cache_short_side"], config["input_size"], config["resize_short_side"],
+                           train=False)
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
+    out = []
+    with torch.inference_mode():
+        for images, _ in loader:
+            out.append(model(images.to(device)).float().cpu().numpy())
+    return np.concatenate(out) if out else np.zeros((0, len(CLASS_CODES)))
+
+
+def phashes(records: list[Record], short_side: int) -> np.ndarray:
+    values = []
+    for r in records:
+        with Image.open(cache_dir(r.source, short_side) / f"{r.sha1}.jpg") as image:
+            values.append(int(str(imagehash.phash(image)), 16))
+    return np.array(values, dtype=np.uint64)
+
+
+def near_duplicates(external: np.ndarray, internal: np.ndarray) -> int:
+    """How many external photos have a source train/val/test photo within NEAR_COPY_DISTANCE pHash bits."""
+    if len(external) == 0 or len(internal) == 0:
+        return 0
+    distance = np.bitwise_count(external[:, None] ^ internal[None, :])
+    return int((distance.min(axis=1) <= NEAR_COPY_DISTANCE).sum())
+
+
+def classification(probabilities: np.ndarray, targets: np.ndarray) -> dict:
+    predicted = probabilities.argmax(axis=1)
+    present = sorted(set(targets.tolist()))
+    labels = list(range(len(CLASS_CODES)))
+    precision, recall, f1, support = precision_recall_fscore_support(
+        targets, predicted, labels=labels, zero_division=0)
+    return {
+        "n": int(len(targets)),
+        "accuracy": round(float((predicted == targets).mean()), 4),
+        "macro_f1_present_classes": round(float(f1_score(targets, predicted, labels=present, average="macro",
+                                                         zero_division=0)), 4),
+        "ece": round(expected_calibration_error(probabilities, targets), 4),
+        "mean_confidence": round(float(probabilities.max(axis=1).mean()), 4),
+        "per_class": {
+            CLASS_CODES[i]: {"precision": round(float(precision[i]), 4), "recall": round(float(recall[i]), 4),
+                             "f1": round(float(f1[i]), 4), "support": int(support[i])}
+            for i in present
+        },
+        "confusion_matrix": confusion_matrix(targets, predicted, labels=labels).tolist(),
+        "present_classes": [CLASS_CODES[i] for i in present],
+    }
+
+
+def frozen_policies(metrics: dict) -> list[dict]:
+    """The B1 / B2 thresholds chosen on source val, with their source-test numbers, from the run's metrics.json."""
+    rows = []
+    for row in metrics.get("matched_coverage", []):
+        for key, name in (("b1_confidence", "B1"), ("b2_confidence_margin", "B2")):
+            if key in row:
+                rows.append({"policy": name, "target_coverage": row["target_coverage"],
+                             "min_confidence": row[key]["min_confidence"], "min_margin": row[key]["min_margin"],
+                             "source_test": row[key].get("test"), "source_ood": row[key].get("ood_accepted_rate")})
+    return rows
+
+
+def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: dict, device) -> dict:
+    source = SOURCES[source_key]
+    split_path = SPLITS_DIR / f"{source_key}-eval.csv"
+    if not split_path.exists():
+        raise SystemExit(f"{split_path} not found; run: python -m training.prepare --source {source_key}")
+    records = read_split(split_path)
+    in_scope = [r for r in records if r.split == "external"]
+    ood = [r for r in records if r.split == "ood"]
+    index = {code: i for i, code in enumerate(CLASS_CODES)}
+    targets = np.array([index[r.label] for r in in_scope])
+    temperature = metrics["temperature"]
+
+    probs = softmax(logits_for(model, in_scope, config, device), temperature)
+    ood_probs = softmax(logits_for(model, ood, config, device), temperature) if ood else None
+    result = {"source": source_key, "title": source.title, "licence": source.licence,
+              "temperature": temperature, "in_scope": classification(probs, targets)}
+
+    internal = [r for r in read_split(SPLITS_DIR / Path(config["split"]).name) if r.split in ("train", "val", "test")]
+    result["near_duplicates_of_source"] = {
+        "external_photos": len(in_scope) + len(ood),
+        "with_a_source_photo_within_distance": near_duplicates(
+            phashes(in_scope + ood, config["cache_short_side"]), phashes(internal, config["cache_short_side"])),
+        "distance": NEAR_COPY_DISTANCE,
+    }
+
+    policies = []
+    for policy in frozen_policies(metrics):
+        applied = {**policy, "external": selective(probs, targets, policy["min_confidence"], policy["min_margin"])}
+        if ood_probs is not None:
+            confidence, margin = confidence_and_margin(ood_probs)
+            accepted = (confidence >= policy["min_confidence"]) & (margin >= policy["min_margin"])
+            applied["external_ood_accepted_rate"] = round(float(accepted.mean()), 4)
+            applied["ood_count"] = int(len(ood_probs))
+        policies.append(applied)
+    result["frozen_policies"] = policies
+    return result
+
+
+def render(run_name: str, result: dict) -> str:
+    s, r = result, result["in_scope"]
+    lines = [
+        f"# External evaluation — {run_name} on {s['source']}", "",
+        f"{s['title']} ({s['licence']}). Temperature {s['temperature']} and thresholds frozen on the source data.", "",
+        f"- {r['n']} in-scope photos; classes present: {', '.join(r['present_classes'])}",
+        f"- accuracy **{r['accuracy']:.4f}**, macro F1 over present classes **{r['macro_f1_present_classes']:.4f}**, "
+        f"ECE {r['ece']:.4f}, mean confidence {r['mean_confidence']:.3f}",
+        f"- near-duplicates of source photos (pHash ≤ {s['near_duplicates_of_source']['distance']}): "
+        f"{s['near_duplicates_of_source']['with_a_source_photo_within_distance']} of "
+        f"{s['near_duplicates_of_source']['external_photos']}", "",
+        "| Class | Precision | Recall | F1 | Photos |", "|---|---|---|---|---|",
+    ]
+    for code, m in r["per_class"].items():
+        lines.append(f"| {code} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} | {m['support']} |")
+    lines += ["", "Confusion matrix (rows = true, columns = predicted, class order of the model):", "", "```"]
+    lines += [" ".join(f"{v:4d}" for v in row) for row in r["confusion_matrix"]]
+    lines += ["```", "", "## Frozen reject policies", "",
+              "| Policy | Target coverage | min_confidence | min_margin | Source test cov. / risk | "
+              "External cov. / risk | Source out-of-scope accepted | External out-of-scope accepted |",
+              "|---|---|---|---|---|---|---|---|"]
+    for p in s["frozen_policies"]:
+        src = p["source_test"]
+        ext = p["external"]
+        lines.append(
+            f"| {p['policy']} | {p['target_coverage']:.0%} | {p['min_confidence']} | {p['min_margin']} | "
+            f"{src['coverage']:.1%} / {src['risk']:.1%} | {ext['coverage']:.1%} / {ext['risk']:.1%} | "
+            f"{(p['source_ood'] or 0):.0%} | {p.get('external_ood_accepted_rate', 0):.0%} |"
+            if src else f"| {p['policy']} | {p['target_coverage']:.0%} | {p['min_confidence']} | "
+                        f"{p['min_margin']} | — | {ext['coverage']:.1%} / {ext['risk']:.1%} | — | "
+                        f"{p.get('external_ood_accepted_rate', 0):.0%} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--source", nargs="+", required=True, choices=sorted(SOURCES))
+    parser.add_argument("--device", default="auto")
+    args = parser.parse_args(argv)
+    utf8_console()
+
+    config = json.loads((args.run / "config.json").read_text(encoding="utf-8"))
+    metrics_path = args.run / "metrics.json"
+    if not metrics_path.exists():
+        raise SystemExit(f"{args.run}: no metrics.json; run training.evaluate first")
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+
+    device = pick_device(args.device)
+    model = build_model(config["arch"], len(CLASS_CODES), pretrained=False, dropout=config["dropout"])
+    model.load_state_dict(torch.load(args.run / "best.pt", map_location="cpu", weights_only=True))
+    model.to(device).eval()
+
+    for key in args.source:
+        if SOURCES[key].role != "external":
+            raise SystemExit(f"{key} is an internal source; it is part of training, not an external test")
+        result = evaluate_source(args.run, key, model, config, metrics, device)
+        (args.run / f"external_{key}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        text = render(args.run.name, result)
+        (args.run / f"external_{key}.md").write_text(text, encoding="utf-8")
+        print(text)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

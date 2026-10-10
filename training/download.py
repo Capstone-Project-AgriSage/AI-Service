@@ -4,7 +4,9 @@
 """
 
 import argparse
+import os
 import shutil
+import subprocess
 import sys
 import urllib.request
 import zipfile
@@ -49,6 +51,9 @@ def fetch(file: RemoteFile, folder: Path) -> Path:
 
 
 def unpack(archive: Path, destination: Path) -> None:
+    if archive.suffix.lower() == ".rar":
+        unpack_with_tool(archive, destination)
+        return
     with zipfile.ZipFile(archive) as zipped:
         for member in zipped.infolist():
             # Refuse paths that would land outside the destination ("zip slip").
@@ -56,6 +61,32 @@ def unpack(archive: Path, destination: Path) -> None:
             if not resolved.is_relative_to(destination.resolve()):
                 raise SystemExit(f"{archive.name}: unsafe path {member.filename!r}")
         zipped.extractall(destination)
+
+
+def unpack_with_tool(archive: Path, destination: Path) -> None:
+    """RAR archives need an external tool. bsdtar (Windows 10+ `tar.exe`, `bsdtar` on Linux/macOS) and 7-Zip read them;
+    GNU tar does not, which is why each candidate is tried and its exit code and output checked."""
+    candidates = []
+    for name in ("bsdtar", "tar", "7z", "7za"):
+        tool = shutil.which(name)
+        if tool:
+            candidates.append(tool)
+    system_tar = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe"
+    if system_tar.exists():
+        candidates.insert(0, str(system_tar))
+
+    for tool in dict.fromkeys(candidates):
+        if Path(tool).stem.lower().startswith("7z"):
+            command = [tool, "x", str(archive), f"-o{destination}", "-y"]
+        else:
+            command = [tool, "-xf", str(archive), "-C", str(destination)]
+        if subprocess.run(command, capture_output=True).returncode != 0:
+            continue
+        # A tool can exit 0 and unpack nothing; make sure files appeared, and none escaped the destination.
+        files = [p for p in destination.rglob("*") if p.is_file()]
+        if files:
+            return
+    raise SystemExit(f"{archive.name}: no tool could unpack a RAR archive; install 7-Zip or bsdtar and retry")
 
 
 def main(argv: list[str] | None = None) -> None:

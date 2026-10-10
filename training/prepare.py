@@ -172,6 +172,26 @@ def assign_splits(photos: list[Photo], val_ratio: float, test_ratio: float, seed
     return conflicts
 
 
+def assign_eval_only(photos: list[Photo]) -> list[int]:
+    """External sources: no split. In-scope photos are all test photos ("external"), out-of-scope ones "ood".
+
+    Copies of one photo filed under different classes are dropped, as for an internal source.
+    """
+    groups: dict[int, list[Photo]] = defaultdict(list)
+    for photo in photos:
+        groups[photo.group].append(photo)
+    conflicts = []
+    for group_id, members in sorted(groups.items()):
+        if len({p.label for p in members}) > 1:
+            conflicts.append(group_id)
+            for photo in members:
+                photo.split = "excluded"
+        else:
+            for photo in members:
+                photo.split = "ood" if photo.label == OUT_OF_SCOPE else "external"
+    return conflicts
+
+
 def write_split(path: Path, source: Source, photos: list[Photo]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as stream:
@@ -192,8 +212,10 @@ def write_report(path: Path, source: Source, photos: list[Photo], broken: list[P
         "",
         f"- Source: {source.page} ({source.licence})",
         f"- Citation: {source.citation}",
-        f"- Split: seed {args.seed}, val {args.val_ratio:.0%}, test {args.test_ratio:.0%}, "
-        f"near-copy distance ≤ {args.max_distance} (64-bit pHash)",
+        (f"- Role: external evaluation set, never trained on or tuned on; near-copy distance ≤ {args.max_distance} "
+         "(64-bit pHash)" if source.role == "external" else
+         f"- Split: seed {args.seed}, val {args.val_ratio:.0%}, test {args.test_ratio:.0%}, "
+         f"near-copy distance ≤ {args.max_distance} (64-bit pHash)"),
         f"- Photos read: {len(photos)}; unreadable: {len(broken)}; outside known class folders: {len(unmapped)}",
         f"- Exact copies (same bytes, beyond the first): {exact}; near-copy pairs: {len(pairs)}; "
         f"groups dropped for mixed labels: {len(conflicts)}",
@@ -207,7 +229,9 @@ def write_report(path: Path, source: Source, photos: list[Photo], broken: list[P
     for (folder, label), n in sorted(Counter((p.source_class, p.label) for p in photos).items()):
         lines.append(f"| {folder} | {label} | {n} |")
 
-    splits = ["train", "val", "test", "ood", "excluded"]
+    splits = ["external" if source.role == "external" else "train"]
+    splits += [] if source.role == "external" else ["val", "test"]
+    splits += ["ood", "excluded"]
     counts = Counter((p.label, p.split) for p in photos)
     lines += ["", "## Photos per class and split", "", "| Class | " + " | ".join(splits) + " |",
               "|---|" + "---|" * len(splits)]
@@ -268,7 +292,9 @@ def rebuild_cache(split_path: Path, root: Path, cache: Path, args: argparse.Name
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--source", choices=sorted(SOURCES), required=True)
-    parser.add_argument("--version", default="v1", help="split version; a new version never overwrites an old one")
+    parser.add_argument("--version", default=None,
+                        help="split version (default v1; eval for an external source); a new version "
+                             "never overwrites an old one")
     parser.add_argument("--val-ratio", type=float, default=0.15)
     parser.add_argument("--test-ratio", type=float, default=0.15)
     parser.add_argument("--seed", type=int, default=20261010)
@@ -284,7 +310,8 @@ def main(argv: list[str] | None = None) -> None:
     root = extracted_dir(source)
     if not root.exists():
         raise SystemExit(f"{root} not found; run: python -m training.download --source {source.key}")
-    split_path = SPLITS_DIR / f"{source.key}-{args.version}.csv"
+    version = args.version or ("eval" if source.role == "external" else "v1")
+    split_path = SPLITS_DIR / f"{source.key}-{version}.csv"
     cache = cache_dir(source.key, args.cache_short_side)
     cache.mkdir(parents=True, exist_ok=True)
 
@@ -300,7 +327,8 @@ def main(argv: list[str] | None = None) -> None:
     broken = [p for p in photos if p.error]
     photos = [p for p in photos if not p.error]
     pairs = group_photos(photos, args.max_distance)
-    conflicts = assign_splits(photos, args.val_ratio, args.test_ratio, args.seed)
+    conflicts = (assign_eval_only(photos) if source.role == "external"
+                 else assign_splits(photos, args.val_ratio, args.test_ratio, args.seed))
 
     write_split(split_path, source, photos)
     report_path = split_path.with_suffix(".md")

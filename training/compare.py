@@ -12,6 +12,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from training.provenance import utf8_console
+
 RUNS_DIR = Path("runs")
 RESULTS_DIR = Path("results")
 LATENCY_FILE = RESULTS_DIR / "latency.json"
@@ -135,6 +137,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--group", required=True)
     args = parser.parse_args(argv)
+    utf8_console()
 
     runs = collect(args.group)
     if not runs:
