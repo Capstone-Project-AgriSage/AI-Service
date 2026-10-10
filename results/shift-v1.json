@@ -1,0 +1,150 @@
+{
+  "sources": [
+    "hold-hx6",
+    "hold-kx9",
+    "hold-sjk"
+  ],
+  "photos": 4343,
+  "temperature": 1.8672,
+  "pooled": {
+    "n": 4343,
+    "accuracy": 0.4831,
+    "mean_confidence": 0.4559,
+    "ece": 0.129,
+    "nll": 1.3537
+  },
+  "risk_among_most_confident": {
+    "pooled": {
+      "1%": 0.4651,
+      "5%": 0.5622,
+      "10%": 0.5783,
+      "20%": 0.5593,
+      "50%": 0.4655,
+      "100%": 0.5169
+    },
+    "hold-hx6": {
+      "1%": 0.5,
+      "5%": 0.5593,
+      "10%": 0.5726,
+      "20%": 0.6255,
+      "50%": 0.6337,
+      "100%": 0.6261
+    },
+    "hold-kx9": {
+      "1%": 0.1,
+      "5%": 0.14,
+      "10%": 0.16,
+      "20%": 0.1791,
+      "50%": 0.2629,
+      "100%": 0.4412
+    },
+    "hold-sjk": {
+      "1%": 0.3182,
+      "5%": 0.2315,
+      "10%": 0.2361,
+      "20%": 0.3048,
+      "50%": 0.414,
+      "100%": 0.4928
+    }
+  },
+  "per_source": {
+    "hold-hx6": {
+      "in_domain_temperature": 0.3889,
+      "temperature_from_other_sources": 1.1124,
+      "with_in_domain_temperature": {
+        "n": 1174,
+        "accuracy": 0.3739,
+        "mean_confidence": 0.9695,
+        "ece": 0.5955,
+        "nll": 5.3777
+      },
+      "with_pooled_temperature": {
+        "n": 1174,
+        "accuracy": 0.3739,
+        "mean_confidence": 0.617,
+        "ece": 0.2431,
+        "nll": 1.6118
+      },
+      "with_temperature_from_other_sources": {
+        "n": 1174,
+        "accuracy": 0.3739,
+        "mean_confidence": 0.8173,
+        "ece": 0.4434,
+        "nll": 2.0846
+      }
+    },
+    "hold-kx9": {
+      "in_domain_temperature": 0.4837,
+      "temperature_from_other_sources": 2.194,
+      "with_in_domain_temperature": {
+        "n": 1004,
+        "accuracy": 0.5588,
+        "mean_confidence": 0.8116,
+        "ece": 0.2528,
+        "nll": 1.353
+      },
+      "with_pooled_temperature": {
+        "n": 1004,
+        "accuracy": 0.5588,
+        "mean_confidence": 0.4486,
+        "ece": 0.1167,
+        "nll": 1.1291
+      },
+      "with_temperature_from_other_sources": {
+        "n": 1004,
+        "accuracy": 0.5588,
+        "mean_confidence": 0.4103,
+        "ece": 0.1491,
+        "nll": 1.1697
+      }
+    },
+    "hold-sjk": {
+      "in_domain_temperature": 0.5502,
+      "temperature_from_other_sources": 2.3616,
+      "with_in_domain_temperature": {
+        "n": 2165,
+        "accuracy": 0.5072,
+        "mean_confidence": 0.6736,
+        "ece": 0.1664,
+        "nll": 1.4708
+      },
+      "with_pooled_temperature": {
+        "n": 2165,
+        "accuracy": 0.5072,
+        "mean_confidence": 0.3719,
+        "ece": 0.1353,
+        "nll": 1.3179
+      },
+      "with_temperature_from_other_sources": {
+        "n": 2165,
+        "accuracy": 0.5072,
+        "mean_confidence": 0.3343,
+        "ece": 0.1728,
+        "nll": 1.3542
+      }
+    }
+  },
+  "policies": [
+    {
+      "target_risk": 0.05,
+      "found": false
+    },
+    {
+      "target_risk": 0.1,
+      "found": false
+    },
+    {
+      "target_risk": 0.2,
+      "found": false
+    },
+    {
+      "target_risk": 0.3,
+      "found": false
+    }
+  ],
+  "runs": [
+    "20261010-154351-resnet50-loso-v2.hold-hx6.s1",
+    "20261010-160527-resnet50-loso-v2.hold-kx9.s1",
+    "20261010-161959-resnet50-loso-v2.hold-sjk.s1"
+  ]
+}

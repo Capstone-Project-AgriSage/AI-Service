@@ -27,6 +27,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--version", required=True, help="semantic version, e.g. 0.1.0")
     parser.add_argument("--name", default="agrisage-rice-classifier")
+    parser.add_argument(
+        "--shift-calibration", type=Path,
+        help="results/<name>.json from training.shift_calibration: use its temperature (fitted on photos of sources "
+             "the model did not train on) instead of the in-domain one, and re-choose the threshold candidates with it")
     args = parser.parse_args(argv)
 
     config = json.loads((args.run / "config.json").read_text(encoding="utf-8"))
@@ -35,6 +39,17 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"{args.run}: no metrics.json; run training.evaluate first")
     metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
     summary = json.loads((args.run / "train_summary.json").read_text(encoding="utf-8"))
+    if args.shift_calibration:
+        from training.evaluate import load_logits
+        from training.shift_calibration import recalibrate_metrics
+
+        shift = json.loads(args.shift_calibration.read_text(encoding="utf-8"))
+        val = load_logits(args.run, "val")
+        if val is None:
+            raise SystemExit(f"{args.run}: no logits_val.npz")
+        metrics = recalibrate_metrics(
+            metrics, val, load_logits(args.run, "test"), load_logits(args.run, "ood"), shift["temperature"],
+            f"{args.shift_calibration.as_posix()} (held-out answers of {', '.join(shift['sources'])})")
 
     model = build_model(config["arch"], len(config["class_labels"]), pretrained=False, dropout=config["dropout"])
     model.load_state_dict(torch.load(args.run / "best.pt", map_location="cpu", weights_only=True))
