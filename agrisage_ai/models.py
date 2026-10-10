@@ -3,6 +3,8 @@
 Logits, not softmax, so the temperature learned after training can be applied: p = softmax(logits / T).
 """
 
+import time
+
 import numpy as np
 import torch
 import torchvision
@@ -24,11 +26,28 @@ _HEAD = {
 }
 
 
+def _load_backbone(architecture: str, pretrained: bool, attempts: int = 4) -> nn.Module:
+    """The torchvision model, with ImageNet weights downloaded once and cached.
+
+    The download endpoint resets connections now and then; retrying avoids losing a whole batch of experiments to it.
+    """
+    if not pretrained:
+        return torchvision.models.get_model(architecture, weights=None)
+    for attempt in range(1, attempts + 1):
+        try:
+            return torchvision.models.get_model(architecture, weights="DEFAULT")
+        except OSError:  # ConnectionResetError, URLError and friends are OSErrors
+            if attempt == attempts:
+                raise
+            time.sleep(5 * attempt)
+    raise AssertionError("unreachable")
+
+
 def build_model(architecture: str, num_classes: int, pretrained: bool, dropout: float = 0.2) -> nn.Module:
     """A torchvision backbone (ImageNet weights when `pretrained`) whose last layer predicts `num_classes` logits."""
     if architecture not in ARCHITECTURES:
         raise ValueError(f"unknown architecture {architecture!r}; choose one of {', '.join(ARCHITECTURES)}")
-    model = torchvision.models.get_model(architecture, weights="DEFAULT" if pretrained else None)
+    model = _load_backbone(architecture, pretrained)
 
     if architecture == "resnet50":
         model.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(model.fc.in_features, num_classes))
