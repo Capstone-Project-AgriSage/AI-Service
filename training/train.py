@@ -28,6 +28,7 @@ from torch.utils.data import DataLoader
 from agrisage_ai.labels import CLASS_CODES
 from agrisage_ai.models import ARCHITECTURES, build_model, head_parameters, pick_device, set_backbone_trainable
 from training.data import CachedPhotos, read_split
+from training.provenance import file_sha256, git_commit
 
 RUNS_DIR = Path("runs")
 
@@ -131,6 +132,7 @@ def main(argv: list[str] | None = None) -> None:
     run_dir.mkdir(parents=True)
     config = {**{k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
               "device": str(device), "torch": torch.__version__,
+              "git_commit": git_commit(), "split_sha256": file_sha256(args.split),
               "counts": {s: len(v) for s, v in subsets.items()}, "class_labels": list(CLASS_CODES)}
     (run_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     print(f"run {run_dir} on {device}: " + ", ".join(f"{s} {len(v)}" for s, v in subsets.items()))
@@ -210,7 +212,8 @@ def main(argv: list[str] | None = None) -> None:
         np.savez(run_dir / f"logits_{split}.npz", logits=logits, targets=targets,
                  paths=np.array([r.relative_path for r in subsets[split]]),
                  labels=np.array([r.label for r in subsets[split]]))
-    summary = {"best_epoch": best["epoch"], "best_val_macro_f1": best["f1"], "epochs_run": epoch}
+    summary = {"best_epoch": best["epoch"], "best_val_macro_f1": best["f1"], "epochs_run": epoch,
+               "seconds_per_epoch": round(float(np.mean([h["seconds"] for h in history])), 2)}
     (run_dir / "train_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     if not args.no_eval:

@@ -7,10 +7,8 @@ for the `ai_models` row: name, version, architecture, framework, input size, cla
 """
 
 import argparse
-import hashlib
 import json
 import shutil
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,17 +17,9 @@ import torch
 
 from agrisage_ai import artifact
 from agrisage_ai.models import build_model
+from training.provenance import file_sha256, git_commit
 
 ARTIFACTS_DIR = Path("artifacts")
-
-
-def git_commit() -> str:
-    try:
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True).stdout
-        return commit + ("-dirty" if dirty.strip() else "")
-    except (OSError, subprocess.CalledProcessError):
-        return ""
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -64,8 +54,9 @@ def main(argv: list[str] | None = None) -> None:
         training={
             "run": args.run.name,
             "split_file": split.as_posix(),
-            "split_sha256": hashlib.sha256(split.read_bytes()).hexdigest() if split.exists() else "",
-            "git_commit": git_commit(),
+            "split_sha256": file_sha256(split),
+            # The commit of the code that TRAINED the model (recorded in the run), not of the exporting checkout.
+            "git_commit": config.get("git_commit") or git_commit(),
             "seed": config["seed"],
             "best_epoch": summary["best_epoch"],
             "counts": config["counts"],
