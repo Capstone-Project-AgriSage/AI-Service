@@ -99,6 +99,11 @@ def main(argv: list[str] | None = None) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     print(f"{source.title}\n  {source.page}\n  licence: {source.licence}")
 
+    if not source.files:
+        print(f"{source.key} is collected by hand: put the photos in {extracted_dir(source)}/<CLASS_CODE>/ "
+              f"(see {source.page}), then run training.prepare.")
+        extracted_dir(source).mkdir(parents=True, exist_ok=True)
+        return
     archives = [fetch(file, folder) for file in source.files]
     destination = extracted_dir(source)
     if destination.exists():

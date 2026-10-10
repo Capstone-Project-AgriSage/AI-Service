@@ -121,4 +121,27 @@ MENDELEY_RICELEAFBD_DHAKA = Source(
     role="external",
 )
 
-SOURCES = {source.key: source for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA)}
+# Photos the team collects in Vietnamese paddies. Not downloadable and not redistributed: they are placed by hand in
+# data/raw/vn-field-v1/extracted/<CLASS_CODE>/ (see docs/VN_TEST_SET.md). Test only: never trained on, never tuned on.
+VN_FIELD_V1 = Source(
+    key="vn-field-v1",
+    title="AgriSage Vietnamese field photos, version 1",
+    page="docs/VN_TEST_SET.md",
+    licence="Collected by the team with the farmers' permission; kept private, not redistributed",
+    citation="AgriSage team (2026). Rice leaf photos from Vietnamese paddy fields, labelled by agricultural staff.",
+    files=(),
+    class_map={
+        "leafblast": "LEAF_BLAST",
+        "bacterialleafblight": "BACTERIAL_LEAF_BLIGHT",
+        "brownspot": "BROWN_SPOT",
+        "sheathblight": "SHEATH_BLIGHT",
+        "healthy": "HEALTHY",
+        "outofscope": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
+SOURCES = {
+    source.key: source
+    for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, VN_FIELD_V1)
+}

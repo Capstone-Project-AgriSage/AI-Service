@@ -59,6 +59,41 @@ python -m training.train    --split splits/mendeley-hx6f852hw4-v2-v1.csv --arch 
 - NLL và ECE trước và sau calibration;
 - các cặp ngưỡng (confidence, margin) gợi ý cho từng mức rủi ro mục tiêu. Ngưỡng được chọn trên val, đo lại trên test, kèm tỉ lệ ảnh **bệnh ngoài phạm vi** (Leaf Scald, Narrow Brown Leaf Spot, Rice Hispa; model chưa từng thấy) mà policy vẫn chấp nhận.
 
+## Thí nghiệm nhiều lần chạy và đánh giá ngoài miền
+
+**Benchmark nhiều kiến trúc và seed** (mỗi lần chạy là một tiến trình riêng, chạy lại cùng lệnh thì bỏ qua các lần đã xong):
+```
+python -m training.latency                    # tham số, dung lượng, ms/ảnh trên CPU và GPU -> results/latency.json
+python -m training.sweep --group benchmark-v1 --split splits/mendeley-hx6f852hw4-v2-v1.csv     --archs mobilenet_v2 mobilenet_v3_small mobilenet_v3_large efficientnet_b0 resnet50 --seeds 1 2 3     --variant "base=--batch-size 16"
+python -m training.compare --group benchmark-v1   # mean ± sd theo seed -> results/benchmark-v1.md
+```
+`--variant NAME="--flag value"` thêm biến thể (ví dụ `--input-size 288`, `--class-weights none`). Mỗi lần chạy ghi git
+commit, checksum của file split và seed vào `config.json`.
+
+**Đánh giá ngoài miền** (dataset khác nơi chụp, camera, mùa; không bao giờ train hay chọn ngưỡng trên chúng):
+```
+python -m training.download --source mendeley-kx9rx8p2mz-v1
+python -m training.download --source mendeley-sjkptpgv79-v1
+python -m training.prepare  --source mendeley-kx9rx8p2mz-v1      # kiểm tra, gom ảnh trùng, tạo cache
+python -m training.prepare  --source mendeley-sjkptpgv79-v1
+python -m training.external --run runs/<run> --source mendeley-kx9rx8p2mz-v1 mendeley-sjkptpgv79-v1
+```
+Temperature và ngưỡng lấy từ chính `metrics.json` của run (đã chọn trên val của nguồn). Báo cáo gồm accuracy, recall
+từng lớp, tỉ lệ ảnh bệnh lạ vẫn bị chấp nhận, và số ảnh trùng với ảnh nguồn. Ảnh Việt Nam: xem
+[docs/VN_TEST_SET.md](docs/VN_TEST_SET.md).
+
+**Gộp nhiều nguồn và bỏ một nguồn ra làm test** (leave-one-source-out):
+```
+python -m training.pool --name pool-hold-hx6 --holdout mendeley-hx6f852hw4-v2     --sources mendeley-hx6f852hw4-v2 mendeley-kx9rx8p2mz-v1 mendeley-sjkptpgv79-v1
+python -m training.train --split splits/pool-hold-hx6.csv --arch mobilenet_v2
+```
+Các bản sao của một ảnh được gom nhóm xuyên các nguồn, và mọi ảnh thuộc nhóm có ảnh test đều bị loại khỏi tập train.
+Các split `pool-hold-*.csv` và `pool-all.csv` đã nằm trong repo.
+
+> Đo thực tế: model train trên một dataset đạt accuracy 0,92 trên test cùng nguồn nhưng chỉ 0,49–0,58 trên hai dataset
+> ngoài miền (xem `results/external-baseline-mobilenet_v2.md`). Đừng dùng điểm trên test cùng nguồn để nói về chất
+> lượng ngoài đồng ruộng.
+
 ## Export model
 ```
 python -m training.export --run runs/<run> --version 0.1.0
@@ -81,6 +116,22 @@ uvicorn agrisage_ai.service.main:app --port 8001
 set AI_ARTIFACT_DIR=artifacts\agrisage-rice-classifier-0.1.0
 uvicorn agrisage_ai.service.main:app --port 8001
 ```
+
+Hoặc dùng script cho Windows (đọc `AI_API_KEY` từ biến môi trường):
+```
+.\scripts\serve.ps1 -Artifact artifactsgrisage-rice-classifier-0.1.0
+.\scripts\serve.ps1 -Stub
+```
+
+Docker (chỉ chạy service, CPU, không có code train hay dataset):
+```
+docker build -t agrisage-ai .
+docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%rtifactsgrisage-rice-classifier-0.1.0:/models/current:ro" agrisage-ai
+```
+`Dockerfile` chưa được build thử trên máy phát triển (Docker Desktop không chạy, ổ C còn ít chỗ): build lần đầu trên
+máy demo rồi kiểm `curl localhost:8001/health`.
+
+Tải một model đã phát hành lên máy chủ không có repo train: `python scripts/fetch_model.py --url <asset .zip> --sha256 <hex>`.
 
 Tài liệu API tự sinh có ở http://localhost:8001/docs.
 
@@ -145,13 +196,20 @@ agrisage_ai/            dùng chung cho train và service
   artifact.py           lưu/nạp model theo phiên bản, kiểm sha256
   service/              FastAPI: config, schemas, predictor, main
 training/
-  sources.py            dataset đã biết, giấy phép, ánh xạ thư mục → lớp
-  download.py           tải + kiểm sha256 + giải nén
+  sources.py            dataset đã biết, giấy phép, ánh xạ thư mục → lớp, vai trò (internal / external)
+  download.py           tải + kiểm sha256 + giải nén (zip, rar)
   prepare.py            kiểm tra, gom trùng, chia tập, cache
+  pool.py               gộp nhiều nguồn, bỏ một nguồn ra làm test
   data.py               Dataset PyTorch, augmentation
   train.py              train 2 giai đoạn
-  evaluate.py           calibration, metrics, quét ngưỡng
+  evaluate.py           calibration, metrics, B0/B1/B2 ở cùng coverage, quét ngưỡng
+  external.py           đánh giá ngoài miền với policy đã đóng băng
+  sweep.py, compare.py  chạy lô kiến trúc × seed × biến thể, tổng hợp mean ± sd
+  latency.py            tham số, dung lượng, độ trễ
   export.py             tạo artifact
+scripts/                serve.ps1, fetch_model.py
+results/                kết quả thí nghiệm đã chốt (commit)
 splits/                 cách chia dùng chung (commit)
+docs/                   VN_TEST_SET.md
 tests/
 ```
