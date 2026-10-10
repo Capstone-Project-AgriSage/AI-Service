@@ -5,8 +5,9 @@ from training.probe import _normalise, fit_probe, logits_of
 
 
 def blobs(n_per_class: int, seed: int = 0, classes=(0, 1, 2, 3, 4)):
+    # The class centres are the same for every split; only the noise depends on the seed.
+    centres = np.random.default_rng(1234).normal(0, 3, (len(CLASS_CODES), 16))
     rng = np.random.default_rng(seed)
-    centres = rng.normal(0, 3, (len(CLASS_CODES), 16))
     x = np.concatenate([centres[c] + rng.normal(0, 0.5, (n_per_class, 16)) for c in classes])
     y = np.concatenate([np.full(n_per_class, c) for c in classes])
     return _normalise(x), y
