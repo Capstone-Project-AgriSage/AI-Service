@@ -17,6 +17,7 @@ Writes external_<source>.json and .md into the run folder.
 """
 
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -102,7 +103,26 @@ def frozen_policies(metrics: dict) -> list[dict]:
     return rows
 
 
-def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: dict, device) -> dict:
+def group_of(split_path: Path) -> dict[str, str]:
+    """sha1 -> near-copy group of an eval split (read_split does not keep the group column)."""
+    with open(split_path, newline="", encoding="utf-8") as stream:
+        return {row["sha1"]: row["group"] for row in csv.DictReader(stream)}
+
+
+def one_per_group(records: list[Record], groups: dict[str, str]) -> list[int]:
+    """Positions of the first photo of every near-copy group. Sources made by cropping and flipping a few originals
+    have far fewer independent photos than files; counting one per group shows the number that is not inflated."""
+    seen, picked = set(), []
+    for i, r in enumerate(records):
+        g = groups.get(r.sha1, r.sha1)
+        if g not in seen:
+            seen.add(g)
+            picked.append(i)
+    return picked
+
+
+def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: dict, device,
+                    temperature: float | None = None, deployed_policy: tuple[float, float] | None = None) -> dict:
     source = SOURCES[source_key]
     split_path = SPLITS_DIR / f"{source_key}-eval.csv"
     if not split_path.exists():
@@ -112,12 +132,20 @@ def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: di
     ood = [r for r in records if r.split == "ood"]
     index = {code: i for i, code in enumerate(CLASS_CODES)}
     targets = np.array([index[r.label] for r in in_scope])
-    temperature = metrics["temperature"]
+    temperature = temperature if temperature is not None else metrics["temperature"]
 
     probs = softmax(logits_for(model, in_scope, config, device), temperature)
     ood_probs = softmax(logits_for(model, ood, config, device), temperature) if ood else None
     result = {"source": source_key, "title": source.title, "licence": source.licence,
               "temperature": temperature, "in_scope": classification(probs, targets)}
+    picked = one_per_group(in_scope, group_of(split_path))
+    result["one_photo_per_group"] = classification(probs[picked], targets[picked])
+    if deployed_policy is not None:
+        c, m = deployed_policy
+        result["deployed_policy"] = {"min_confidence": c, "min_margin": m, "in_scope": selective(probs, targets, c, m)}
+        if ood_probs is not None:
+            conf, marg = confidence_and_margin(ood_probs)
+            result["deployed_policy"]["ood_accepted_rate"] = round(float(((conf >= c) & (marg >= m)).mean()), 4)
 
     internal = [r for r in read_split(SPLITS_DIR / Path(config["split"]).name) if r.split in ("train", "val", "test")]
     result["near_duplicates_of_source"] = {
@@ -148,6 +176,8 @@ def render(run_name: str, result: dict) -> str:
         f"- {r['n']} in-scope photos; classes present: {', '.join(r['present_classes'])}",
         f"- accuracy **{r['accuracy']:.4f}**, macro F1 over present classes **{r['macro_f1_present_classes']:.4f}**, "
         f"ECE {r['ece']:.4f}, mean confidence {r['mean_confidence']:.3f}",
+        f"- counting one photo per near-copy group ({s['one_photo_per_group']['n']} groups): accuracy "
+        f"**{s['one_photo_per_group']['accuracy']:.4f}**, macro F1 {s['one_photo_per_group']['macro_f1_present_classes']:.4f}",
         f"- near-duplicates of source photos (pHash ≤ {s['near_duplicates_of_source']['distance']}): "
         f"{s['near_duplicates_of_source']['with_a_source_photo_within_distance']} of "
         f"{s['near_duplicates_of_source']['external_photos']}", "",
@@ -157,7 +187,14 @@ def render(run_name: str, result: dict) -> str:
         lines.append(f"| {code} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} | {m['support']} |")
     lines += ["", "Confusion matrix (rows = true, columns = predicted, class order of the model):", "", "```"]
     lines += [" ".join(f"{v:4d}" for v in row) for row in r["confusion_matrix"]]
-    lines += ["```", "", "## Frozen reject policies", "",
+    lines += ["```", ""]
+    if "deployed_policy" in s:
+        d = s["deployed_policy"]
+        lines += ["## Deployed policy", "",
+                  f"confidence >= {d['min_confidence']}, margin >= {d['min_margin']}: accepts "
+                  f"{d['in_scope']['coverage']:.1%} of the photos, {d['in_scope']['risk']:.1%} of those are wrong; "
+                  f"accepts {d.get('ood_accepted_rate', 0):.1%} of the out-of-scope photos.", ""]
+    lines += ["## Frozen reject policies", "",
               "| Policy | Target coverage | min_confidence | min_margin | Source test cov. / risk | "
               "External cov. / risk | Source out-of-scope accepted | External out-of-scope accepted |",
               "|---|---|---|---|---|---|---|---|"]
@@ -180,6 +217,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--source", nargs="+", required=True, choices=sorted(SOURCES))
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--temperature", type=float,
+                        help="use this temperature instead of the run's (e.g. the exported artifact's 1.8672)")
+    parser.add_argument("--policy", type=float, nargs=2, metavar=("MIN_CONFIDENCE", "MIN_MARGIN"),
+                        help="also report this deployed policy")
+    parser.add_argument("--tag", default="", help="added to the output file names (external_<source><tag>.md)")
     args = parser.parse_args(argv)
     utf8_console()
 
@@ -197,10 +239,11 @@ def main(argv: list[str] | None = None) -> None:
     for key in args.source:
         if SOURCES[key].role != "external":
             raise SystemExit(f"{key} is an internal source; it is part of training, not an external test")
-        result = evaluate_source(args.run, key, model, config, metrics, device)
-        (args.run / f"external_{key}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        result = evaluate_source(args.run, key, model, config, metrics, device, args.temperature,
+                                 tuple(args.policy) if args.policy else None)
+        (args.run / f"external_{key}{args.tag}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         text = render(args.run.name, result)
-        (args.run / f"external_{key}.md").write_text(text, encoding="utf-8")
+        (args.run / f"external_{key}{args.tag}.md").write_text(text, encoding="utf-8")
         print(text)
 
 

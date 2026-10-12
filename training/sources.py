@@ -30,6 +30,9 @@ class Source:
     # "internal": split into train / val / test and trained on. "external": never trained on; every photo is a test
     # photo of a different camera, place and season, used to see how far the model and its policy generalise.
     role: str = "internal"
+    # Folders whose normalised name starts with one of these hold the dataset's own augmented copies and are skipped:
+    # augmenting after the split is the only way to keep copies of one photo out of different splits.
+    skip_folder_prefixes: tuple[str, ...] = ()
 
 
 def normalise(name: str) -> str:
@@ -121,6 +124,59 @@ MENDELEY_RICELEAFBD_DHAKA = Source(
     role="external",
 )
 
+# Odisha, India (Sambalpur University). Bacterial blight, Blast, Brown spot, Tungro: no Healthy and no Sheath Blight.
+MENDELEY_SETHY_V2 = Source(
+    key="mendeley-fwcj7stb8r-v2",
+    title="Rice Leaf Disease Image Samples (Sambalpur University, India)",
+    page="https://data.mendeley.com/datasets/fwcj7stb8r/2",
+    licence="CC BY 4.0",
+    citation="Sethy, P. K. (2024). Rice Leaf Disease Image Samples, Mendeley Data, V2. doi:10.17632/fwcj7stb8r.2",
+    files=(
+        RemoteFile(
+            url="https://data.mendeley.com/public-files/datasets/fwcj7stb8r/files/"
+            "fd8717c4-0d65-4c80-a76c-3b61cb68e80d/file_downloaded",
+            filename="Rice Leaf Disease Images.7z",
+            sha256="b2d5fbef5a8ef6adefa04a83be7ee5150091f412d40162ecdf9fd2b1b5e24aaf",
+            size=179_355_409,
+        ),
+    ),
+    class_map={
+        "bacterialblight": "BACTERIAL_LEAF_BLIGHT",
+        "blast": "LEAF_BLAST",
+        "brownspot": "BROWN_SPOT",
+        "tungro": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
+# Daffodil International University, Bangladesh. Only the raw photos are used (the dataset also ships augmented copies).
+MENDELEY_DAFFODIL_V1 = Source(
+    key="mendeley-g7tcwvshff-v1",
+    title="Rice Leaf and Crop Disease Detection Dataset (Daffodil International University)",
+    page="https://data.mendeley.com/datasets/g7tcwvshff/1",
+    licence="CC BY 4.0",
+    citation="Labib, R.; Mim, S.; Mojumdar, M. U. (2024). Rice Leaf and Crop Disease Detection Dataset, Mendeley "
+             "Data, V1. doi:10.17632/g7tcwvshff.1",
+    files=(
+        RemoteFile(
+            url="https://data.mendeley.com/public-files/datasets/g7tcwvshff/files/"
+            "dd1289cd-339b-4f81-9dcd-f82d3a4fe0e5/file_downloaded",
+            filename="Rice Leaf and Crop Disease Detection Dataset.zip",
+            sha256="e4cc1f4bd98609167a1929d05bd4cc69ad5e80ea5b70dbcc47e97e77883678c5",
+            size=976_965_280,
+        ),
+    ),
+    class_map={
+        "bacterialleafblight": "BACTERIAL_LEAF_BLIGHT",
+        "riceblast": "LEAF_BLAST",
+        "healthyleaf": "HEALTHY",
+        "tungro": OUT_OF_SCOPE,
+        # The folder "Rice" (whole plants, no leaf label) is left unmapped on purpose and so excluded.
+    },
+    role="external",
+    skip_folder_prefixes=("aug",),
+)
+
 # Photos the team collects in Vietnamese paddies. Not downloadable and not redistributed: they are placed by hand in
 # data/raw/vn-field-v1/extracted/<CLASS_CODE>/ (see docs/VN_TEST_SET.md). Test only: never trained on, never tuned on.
 VN_FIELD_V1 = Source(
@@ -143,5 +199,6 @@ VN_FIELD_V1 = Source(
 
 SOURCES = {
     source.key: source
-    for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, VN_FIELD_V1)
+    for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, MENDELEY_SETHY_V2,
+                   MENDELEY_DAFFODIL_V1, VN_FIELD_V1)
 }

@@ -57,3 +57,21 @@ def test_pooled_split_gives_every_source_a_share_of_each_split():
     for p in photos:
         spans.setdefault(p.group, set()).add(p.split)
     assert all(len(s) == 1 for s in spans.values())
+
+
+def test_a_group_is_capped_in_train_and_val_but_not_in_test():
+    from training.pool import PooledPhoto, cap_group_sizes
+
+    def photo(i, group, split):
+        p = PooledPhoto.__new__(PooledPhoto)
+        p.sha1, p.group, p.split = f"{i:040d}", group, split
+        return p
+
+    photos = [photo(i, 1, "train") for i in range(5)] + [photo(10 + i, 2, "val") for i in range(2)]
+    photos += [photo(20 + i, 3, "test") for i in range(4)]
+    dropped = cap_group_sizes(photos, 3)
+    assert dropped == 2
+    assert sum(p.split == "train" for p in photos) == 3
+    assert sum(p.split == "val" for p in photos) == 2
+    assert sum(p.split == "test" for p in photos) == 4, "the held-out source is never thinned"
+    assert cap_group_sizes(photos, 0) == 0

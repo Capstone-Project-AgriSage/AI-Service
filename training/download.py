@@ -51,7 +51,7 @@ def fetch(file: RemoteFile, folder: Path) -> Path:
 
 
 def unpack(archive: Path, destination: Path) -> None:
-    if archive.suffix.lower() == ".rar":
+    if archive.suffix.lower() in (".rar", ".7z"):
         unpack_with_tool(archive, destination)
         return
     with zipfile.ZipFile(archive) as zipped:
@@ -64,8 +64,8 @@ def unpack(archive: Path, destination: Path) -> None:
 
 
 def unpack_with_tool(archive: Path, destination: Path) -> None:
-    """RAR archives need an external tool. bsdtar (Windows 10+ `tar.exe`, `bsdtar` on Linux/macOS) and 7-Zip read them;
-    GNU tar does not, which is why each candidate is tried and its exit code and output checked."""
+    """RAR and 7z archives need an external tool. bsdtar (Windows 10+ `tar.exe`, `bsdtar` on Linux/macOS) and 7-Zip
+    read them; GNU tar does not, which is why each candidate is tried and its exit code and output checked."""
     candidates = []
     for name in ("bsdtar", "tar", "7z", "7za"):
         tool = shutil.which(name)
@@ -86,7 +86,7 @@ def unpack_with_tool(archive: Path, destination: Path) -> None:
         files = [p for p in destination.rglob("*") if p.is_file()]
         if files:
             return
-    raise SystemExit(f"{archive.name}: no tool could unpack a RAR archive; install 7-Zip or bsdtar and retry")
+    raise SystemExit(f"{archive.name}: no tool could unpack this archive; install 7-Zip or bsdtar and retry")
 
 
 def main(argv: list[str] | None = None) -> None:

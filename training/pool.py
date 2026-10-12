@@ -90,6 +90,25 @@ def assign_pool(photos: list[PooledPhoto], holdout: str | None, val_ratio: float
     assign_splits(remaining, val_ratio, 0.0, seed)
 
 
+def cap_group_sizes(photos: list[PooledPhoto], max_per_group: int, splits: tuple[str, ...] = ("train", "val")) -> int:
+    """Keep at most `max_per_group` photos of every near-copy group in `splits`; the rest are excluded.
+
+    Some sources are a few hundred photographs cropped, flipped and re-saved into thousands of files. Left alone they
+    dominate training and validation with copies of the same few leaves. Returns how many photos were dropped.
+    """
+    if max_per_group <= 0:
+        return 0
+    kept: Counter = Counter()
+    dropped = 0
+    for photo in sorted(photos, key=lambda p: (p.group, p.sha1)):
+        if photo.split in splits:
+            kept[photo.group] += 1
+            if kept[photo.group] > max_per_group:
+                photo.split = "excluded"
+                dropped += 1
+    return dropped
+
+
 def write_pool(path: Path, photos: list[PooledPhoto]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as stream:
@@ -129,6 +148,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=20261010)
     parser.add_argument("--max-distance", type=int, default=6)
     parser.add_argument("--cache-short-side", type=int, default=320)
+    parser.add_argument("--max-per-group", type=int, default=0,
+                        help="keep at most this many photos of a near-copy group in train and val (0 = all)")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     utf8_console()
@@ -154,6 +175,9 @@ def main(argv: list[str] | None = None) -> None:
             p.split = "excluded"
     usable = [p for p in photos if p.split != "excluded"]
     assign_pool(usable, args.holdout, args.val_ratio, args.test_ratio, args.seed)
+    capped = cap_group_sizes(usable, args.max_per_group)
+    if capped:
+        print(f"  capped at {args.max_per_group} per near-copy group: {capped} photos left out of train/val")
 
     write_pool(path, photos)
     print(f"wrote {path}" + (f" (held out: {args.holdout})" if args.holdout else ""))

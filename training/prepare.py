@@ -65,7 +65,10 @@ def find_photos(source: Source, root: Path) -> tuple[list[Photo], list[str]]:
         if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
             continue
         label, source_class = None, None
-        for parent in path.relative_to(root).parents:
+        parents = list(path.relative_to(root).parents)
+        if any(normalise(p.name).startswith(prefix) for p in parents for prefix in source.skip_folder_prefixes):
+            continue
+        for parent in parents:
             if parent.name and normalise(parent.name) in source.class_map:
                 source_class = parent.name
                 label = source.class_map[normalise(parent.name)]
