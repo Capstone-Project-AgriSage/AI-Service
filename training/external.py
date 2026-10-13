@@ -121,6 +121,32 @@ def one_per_group(records: list[Record], groups: dict[str, str]) -> list[int]:
     return picked
 
 
+def ood_report(probs: np.ndarray, records: list[Record], groups: dict[str, str],
+               deployed_policy: tuple[float, float] | None) -> dict:
+    """What the model answers for photos of things it has no class for (pests, other diseases), and how often a policy
+    would let such an answer through. Folder = the parent directory of the photo in the source."""
+    predicted = probs.argmax(axis=1)
+    confidence, margin = confidence_and_margin(probs)
+    accepted = np.zeros(len(records), dtype=bool)
+    if deployed_policy is not None:
+        accepted = (confidence >= deployed_policy[0]) & (margin >= deployed_policy[1])
+
+    def summarise(mask: np.ndarray) -> dict:
+        n = int(mask.sum())
+        counts = {CLASS_CODES[i]: int((predicted[mask] == i).sum()) for i in range(len(CLASS_CODES))}
+        return {"n": n, "predicted": counts, "mean_confidence": round(float(confidence[mask].mean()), 4) if n else None,
+                "accepted_by_deployed_policy": round(float(accepted[mask].mean()), 4) if n else None}
+
+    folders = np.array([Path(r.relative_path).parent.name for r in records])
+    picked = np.zeros(len(records), dtype=bool)
+    picked[one_per_group(records, groups)] = True
+    return {
+        "all": summarise(np.ones(len(records), dtype=bool)),
+        "one_photo_per_group": summarise(picked),
+        "by_folder": {folder: summarise(folders == folder) for folder in sorted(set(folders.tolist()))},
+    }
+
+
 def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: dict, device,
                     temperature: float | None = None, deployed_policy: tuple[float, float] | None = None) -> dict:
     source = SOURCES[source_key]
@@ -137,15 +163,20 @@ def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: di
     probs = softmax(logits_for(model, in_scope, config, device), temperature)
     ood_probs = softmax(logits_for(model, ood, config, device), temperature) if ood else None
     result = {"source": source_key, "title": source.title, "licence": source.licence,
-              "temperature": temperature, "in_scope": classification(probs, targets)}
-    picked = one_per_group(in_scope, group_of(split_path))
-    result["one_photo_per_group"] = classification(probs[picked], targets[picked])
+              "temperature": temperature, "in_scope": classification(probs, targets) if in_scope else None}
+    groups = group_of(split_path)
+    if in_scope:
+        picked = one_per_group(in_scope, groups)
+        result["one_photo_per_group"] = classification(probs[picked], targets[picked])
     if deployed_policy is not None:
         c, m = deployed_policy
-        result["deployed_policy"] = {"min_confidence": c, "min_margin": m, "in_scope": selective(probs, targets, c, m)}
+        result["deployed_policy"] = {"min_confidence": c, "min_margin": m,
+                                     "in_scope": selective(probs, targets, c, m) if in_scope else None}
         if ood_probs is not None:
             conf, marg = confidence_and_margin(ood_probs)
             result["deployed_policy"]["ood_accepted_rate"] = round(float(((conf >= c) & (marg >= m)).mean()), 4)
+    if ood:
+        result["out_of_scope"] = ood_report(ood_probs, ood, groups, deployed_policy)
 
     internal = [r for r in read_split(SPLITS_DIR / Path(config["split"]).name) if r.split in ("train", "val", "test")]
     result["near_duplicates_of_source"] = {
@@ -157,7 +188,8 @@ def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: di
 
     policies = []
     for policy in frozen_policies(metrics):
-        applied = {**policy, "external": selective(probs, targets, policy["min_confidence"], policy["min_margin"])}
+        applied = {**policy, "external": selective(probs, targets, policy["min_confidence"], policy["min_margin"])
+                   if in_scope else None}
         if ood_probs is not None:
             confidence, margin = confidence_and_margin(ood_probs)
             accepted = (confidence >= policy["min_confidence"]) & (margin >= policy["min_margin"])
@@ -168,47 +200,73 @@ def evaluate_source(run: Path, source_key: str, model, config: dict, metrics: di
     return result
 
 
+def render_ood(result: dict) -> list[str]:
+    o = result["out_of_scope"]
+    lines = ["## Photos of things the model has no class for", "",
+             f"{o['all']['n']} photos ({o['one_photo_per_group']['n']} counting one per near-copy group). Every answer "
+             "is wrong by construction: the question is which wrong answer, and whether the policy lets it through.", "",
+             "| Folder | Photos | Called | Mean confidence | Accepted by the deployed policy |", "|---|---|---|---|---|"]
+    rows = list(o["by_folder"].items()) + [("**all**", o["all"])]
+    for folder, v in rows:
+        top = sorted(v["predicted"].items(), key=lambda kv: -kv[1])[:2]
+        called = ", ".join(f"{k} {c / v['n']:.0%}" for k, c in top if c)
+        accepted = f"{v['accepted_by_deployed_policy']:.0%}" if v["accepted_by_deployed_policy"] is not None else "—"
+        lines.append(f"| {folder} | {v['n']} | {called} | {v['mean_confidence']:.2f} | {accepted} |")
+    lines.append("")
+    return lines
+
+
 def render(run_name: str, result: dict) -> str:
     s, r = result, result["in_scope"]
     lines = [
         f"# External evaluation — {run_name} on {s['source']}", "",
         f"{s['title']} ({s['licence']}). Temperature {s['temperature']} and thresholds frozen on the source data.", "",
-        f"- {r['n']} in-scope photos; classes present: {', '.join(r['present_classes'])}",
-        f"- accuracy **{r['accuracy']:.4f}**, macro F1 over present classes **{r['macro_f1_present_classes']:.4f}**, "
-        f"ECE {r['ece']:.4f}, mean confidence {r['mean_confidence']:.3f}",
-        f"- counting one photo per near-copy group ({s['one_photo_per_group']['n']} groups): accuracy "
-        f"**{s['one_photo_per_group']['accuracy']:.4f}**, macro F1 {s['one_photo_per_group']['macro_f1_present_classes']:.4f}",
-        f"- near-duplicates of source photos (pHash ≤ {s['near_duplicates_of_source']['distance']}): "
-        f"{s['near_duplicates_of_source']['with_a_source_photo_within_distance']} of "
-        f"{s['near_duplicates_of_source']['external_photos']}", "",
-        "| Class | Precision | Recall | F1 | Photos |", "|---|---|---|---|---|",
     ]
-    for code, m in r["per_class"].items():
-        lines.append(f"| {code} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} | {m['support']} |")
-    lines += ["", "Confusion matrix (rows = true, columns = predicted, class order of the model):", "", "```"]
-    lines += [" ".join(f"{v:4d}" for v in row) for row in r["confusion_matrix"]]
-    lines += ["```", ""]
+    near = s["near_duplicates_of_source"]
+    if r is None:
+        lines += ["This source has no photo of the five classes; only the out-of-scope section applies.",
+                  f"- near-duplicates of source photos (pHash ≤ {near['distance']}): "
+                  f"{near['with_a_source_photo_within_distance']} of {near['external_photos']}", ""]
+    else:
+        lines += [
+            f"- {r['n']} in-scope photos; classes present: {', '.join(r['present_classes'])}",
+            f"- accuracy **{r['accuracy']:.4f}**, macro F1 over present classes **{r['macro_f1_present_classes']:.4f}**, "
+            f"ECE {r['ece']:.4f}, mean confidence {r['mean_confidence']:.3f}",
+            f"- counting one photo per near-copy group ({s['one_photo_per_group']['n']} groups): accuracy "
+            f"**{s['one_photo_per_group']['accuracy']:.4f}**, macro F1 "
+            f"{s['one_photo_per_group']['macro_f1_present_classes']:.4f}",
+            f"- near-duplicates of source photos (pHash ≤ {near['distance']}): "
+            f"{near['with_a_source_photo_within_distance']} of {near['external_photos']}", "",
+            "| Class | Precision | Recall | F1 | Photos |", "|---|---|---|---|---|",
+        ]
+        for code, m in r["per_class"].items():
+            lines.append(f"| {code} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} | {m['support']} |")
+        lines += ["", "Confusion matrix (rows = true, columns = predicted, class order of the model):", "", "```"]
+        lines += [" ".join(f"{v:4d}" for v in row) for row in r["confusion_matrix"]]
+        lines += ["```", ""]
     if "deployed_policy" in s:
         d = s["deployed_policy"]
+        accepted = (f"accepts {d['in_scope']['coverage']:.1%} of the photos, {d['in_scope']['risk']:.1%} of those are "
+                    "wrong; " if d["in_scope"] else "")
         lines += ["## Deployed policy", "",
-                  f"confidence >= {d['min_confidence']}, margin >= {d['min_margin']}: accepts "
-                  f"{d['in_scope']['coverage']:.1%} of the photos, {d['in_scope']['risk']:.1%} of those are wrong; "
+                  f"confidence >= {d['min_confidence']}, margin >= {d['min_margin']}: {accepted}"
                   f"accepts {d.get('ood_accepted_rate', 0):.1%} of the out-of-scope photos.", ""]
-    lines += ["## Frozen reject policies", "",
-              "| Policy | Target coverage | min_confidence | min_margin | Source test cov. / risk | "
-              "External cov. / risk | Source out-of-scope accepted | External out-of-scope accepted |",
-              "|---|---|---|---|---|---|---|---|"]
-    for p in s["frozen_policies"]:
-        src = p["source_test"]
-        ext = p["external"]
-        lines.append(
-            f"| {p['policy']} | {p['target_coverage']:.0%} | {p['min_confidence']} | {p['min_margin']} | "
-            f"{src['coverage']:.1%} / {src['risk']:.1%} | {ext['coverage']:.1%} / {ext['risk']:.1%} | "
-            f"{(p['source_ood'] or 0):.0%} | {p.get('external_ood_accepted_rate', 0):.0%} |"
-            if src else f"| {p['policy']} | {p['target_coverage']:.0%} | {p['min_confidence']} | "
-                        f"{p['min_margin']} | — | {ext['coverage']:.1%} / {ext['risk']:.1%} | — | "
-                        f"{p.get('external_ood_accepted_rate', 0):.0%} |")
-    lines.append("")
+    if "out_of_scope" in s:
+        lines += render_ood(s)
+    if r is not None:
+        lines += ["## Frozen reject policies", "",
+                  "| Policy | Target coverage | min_confidence | min_margin | Source test cov. / risk | "
+                  "External cov. / risk | Source out-of-scope accepted | External out-of-scope accepted |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for p in s["frozen_policies"]:
+            src, ext = p["source_test"], p["external"]
+            source_cell = f"{src['coverage']:.1%} / {src['risk']:.1%}" if src else "—"
+            source_ood = f"{(p['source_ood'] or 0):.0%}" if src else "—"
+            lines.append(
+                f"| {p['policy']} | {p['target_coverage']:.0%} | {p['min_confidence']} | {p['min_margin']} | "
+                f"{source_cell} | {ext['coverage']:.1%} / {ext['risk']:.1%} | {source_ood} | "
+                f"{p.get('external_ood_accepted_rate', 0):.0%} |")
+        lines.append("")
     return "\n".join(lines)
 
 

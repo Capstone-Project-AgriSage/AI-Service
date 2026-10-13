@@ -180,6 +180,41 @@ MENDELEY_DAFFODIL_V1 = Source(
     skip_folder_prefixes=("aug",),
 )
 
+# Mekong Delta, Vietnam (FPT University Can Tho; labels checked by the Cuu Long Delta Rice Research Institute). Ten PEST
+# classes, no disease and no healthy leaf: every photo is out of scope for the five-class head. It is the only
+# Vietnamese field material available without asking anyone, so it answers one question: what does the model say, and
+# how often does the policy accept it, when a Vietnamese farmer photographs a pest instead of a diseased leaf.
+ZENODO_VN_PEST = Source(
+    key="zenodo-8418217-v1",
+    title="Rice Pest Dataset (FPT University Can Tho, Vietnam)",
+    page="https://zenodo.org/records/8418217",
+    licence="CC BY 4.0",
+    citation="Quach, L.-D.; Nguyen Quoc, K.; Nguyen Quynh, A.; Le Thi Thu, L. (2023). Rice Pest Dataset Supports The "
+             "Construction of Smart Farming Systems. Zenodo. doi:10.5281/zenodo.8418217 (Data in Brief 2024, "
+             "doi:10.1016/j.dib.2024.110046)",
+    files=(
+        RemoteFile(
+            url="https://zenodo.org/api/records/8418217/files/Rice%20Pest%20Dataset.zip/content",
+            filename="Rice Pest Dataset.zip",
+            sha256="5d65822ab5f4e34f8021696eab99daaeb18f53223dae812546736403c8d55008",
+            size=69_604_269,
+        ),
+    ),
+    class_map={
+        "asiaticriceborer": OUT_OF_SCOPE,
+        "brownplanthopper": OUT_OF_SCOPE,
+        "paddystemmaggot": OUT_OF_SCOPE,
+        "ricegallmidge": OUT_OF_SCOPE,
+        "riceleafcaterpillar": OUT_OF_SCOPE,
+        "riceleafroller": OUT_OF_SCOPE,
+        "riceleafhopper": OUT_OF_SCOPE,
+        "ricewaterweevil": OUT_OF_SCOPE,
+        "smallbrownplanthopper": OUT_OF_SCOPE,
+        "yellowriceborer": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
 # Tamil Nadu, India. 10 classes in the competition's training images (no Sheath Blight). Needs the Kaggle credentials of
 # the person downloading and the competition rules accepted once in the browser; see training.download.
 KAGGLE_PADDY = Source(
@@ -236,5 +271,5 @@ VN_FIELD_V1 = Source(
 SOURCES = {
     source.key: source
     for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, MENDELEY_SETHY_V2,
-                   MENDELEY_DAFFODIL_V1, KAGGLE_PADDY, VN_FIELD_V1)
+                   MENDELEY_DAFFODIL_V1, KAGGLE_PADDY, ZENODO_VN_PEST, VN_FIELD_V1)
 }
