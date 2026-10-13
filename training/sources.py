@@ -180,6 +180,32 @@ MENDELEY_DAFFODIL_V1 = Source(
     skip_folder_prefixes=("aug",),
 )
 
+# One day in one field (March 2023), phone photos, labelled Rice Blast, no other class. These are WHOLE-PLANT views
+# (tufts standing in water, no lesion legible at 224 px), not leaf close-ups: the five-class head was never shown that
+# kind of photo, so what it says about them is a statement about the camera distance a farmer might use, not a Leaf
+# Blast recall. The archive holds every photo twice (the dataset's root folder and "New folder"); near-copy grouping
+# collapses them.
+MENDELEY_BLAST_V2 = Source(
+    key="mendeley-z4hx2v3ywc-v2",
+    title="Rice Leaf Disease Dataset (Rice Blast, phone photos in a field)",
+    page="https://data.mendeley.com/datasets/z4hx2v3ywc/2",
+    licence="CC BY 4.0",
+    citation="Chaudhari, D. (2024). Rice Leaf Disease Dataset, Mendeley Data, V2. doi:10.17632/z4hx2v3ywc.2",
+    files=(
+        RemoteFile(
+            url="https://data.mendeley.com/public-api/zip/z4hx2v3ywc/download/2",
+            filename="Rice Leaf Disease Dataset.zip",
+            sha256="6e4d96d0d7d1aa052473753163cd3904584c5716cb909700044d9c8a20921978",
+            size=1_967_473_636,
+        ),
+    ),
+    class_map={"riceleafdiseasedataset": "LEAF_BLAST"},
+    role="external",
+)
+
+# Not registered: Mendeley dwtn3c6w6p (Bacterial Blight / Brown Spot / Leaf Smut, 300x300) is the same photographs as
+# fwcj7stb8r above (4,680 of its 4,684 photos have a near-copy there), so it is not a second source.
+
 # Mekong Delta, Vietnam (FPT University Can Tho; labels checked by the Cuu Long Delta Rice Research Institute). Ten PEST
 # classes, no disease and no healthy leaf: every photo is out of scope for the five-class head. It is the only
 # Vietnamese field material available without asking anyone, so it answers one question: what does the model say, and
@@ -271,5 +297,5 @@ VN_FIELD_V1 = Source(
 SOURCES = {
     source.key: source
     for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, MENDELEY_SETHY_V2,
-                   MENDELEY_DAFFODIL_V1, KAGGLE_PADDY, ZENODO_VN_PEST, VN_FIELD_V1)
+                   MENDELEY_DAFFODIL_V1, MENDELEY_BLAST_V2, KAGGLE_PADDY, ZENODO_VN_PEST, VN_FIELD_V1)
 }

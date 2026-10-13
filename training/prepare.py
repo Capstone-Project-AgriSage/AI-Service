@@ -274,6 +274,17 @@ def read_all(photos: list[Photo], root: Path, cache: Path, args: argparse.Namesp
                 print(f"\r  read {n}/{len(jobs)}", end="", flush=True)
     print()
 
+    # A worker that ran out of memory (a training run on the same machine, or large photos) reports its photo as
+    # unreadable although the file is fine. Read the failures once more, one at a time, before calling them broken.
+    failed = [p for p in photos if p.error]
+    if failed:
+        print(f"  {len(failed)} photos failed in the workers; reading them again one by one")
+        for photo in failed:
+            relative, sha1, phash, width, height, error = _read((str(root), photo.relative_path, str(cache),
+                                                                 args.cache_short_side))
+            photo.sha1, photo.phash, photo.width, photo.height, photo.error = sha1, phash, width, height, error
+        print(f"  still unreadable: {sum(1 for p in failed if p.error)}")
+
 
 def rebuild_cache(split_path: Path, root: Path, cache: Path, args: argparse.Namespace) -> None:
     with open(split_path, newline="", encoding="utf-8") as stream:
