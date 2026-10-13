@@ -13,8 +13,11 @@ from agrisage_ai.labels import OUT_OF_SCOPE
 class RemoteFile:
     url: str
     filename: str
+    # "" = not known yet: training.download prints the digest of the first download so it can be written here.
     sha256: str
     size: int
+    # "kaggle" = the URL needs the Kaggle credentials of the person running the download.
+    auth: str = ""
 
 
 @dataclass(frozen=True)
@@ -177,6 +180,39 @@ MENDELEY_DAFFODIL_V1 = Source(
     skip_folder_prefixes=("aug",),
 )
 
+# Tamil Nadu, India. 10 classes in the competition's training images (no Sheath Blight). Needs the Kaggle credentials of
+# the person downloading and the competition rules accepted once in the browser; see training.download.
+KAGGLE_PADDY = Source(
+    key="kaggle-paddy-doctor",
+    title="Paddy Doctor: Paddy Disease Classification (Kaggle competition training images, India)",
+    page="https://www.kaggle.com/competitions/paddy-disease-classification",
+    licence="NOT CONFIRMED: governed by the Kaggle competition rules; used for research here, never redistributed",
+    citation="Petchiammal, A.; Briskline Kiruba, S.; Murugan, D.; Arjunan, P. (2023). Paddy Doctor: A Visual Image "
+             "Dataset for Automated Paddy Disease Classification and Benchmarking. CODS-COMAD 2023. arXiv:2205.11108",
+    files=(
+        RemoteFile(
+            url="https://www.kaggle.com/api/v1/competitions/data/download-all/paddy-disease-classification",
+            filename="paddy-disease-classification.zip",
+            sha256="",
+            size=0,
+            auth="kaggle",
+        ),
+    ),
+    class_map={
+        "bacterialleafblight": "BACTERIAL_LEAF_BLIGHT",
+        "blast": "LEAF_BLAST",
+        "brownspot": "BROWN_SPOT",
+        "normal": "HEALTHY",
+        "bacterialleafstreak": OUT_OF_SCOPE,
+        "bacterialpanicleblight": OUT_OF_SCOPE,
+        "deadheart": OUT_OF_SCOPE,
+        "downymildew": OUT_OF_SCOPE,
+        "hispa": OUT_OF_SCOPE,
+        "tungro": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
 # Photos the team collects in Vietnamese paddies. Not downloadable and not redistributed: they are placed by hand in
 # data/raw/vn-field-v1/extracted/<CLASS_CODE>/ (see docs/VN_TEST_SET.md). Test only: never trained on, never tuned on.
 VN_FIELD_V1 = Source(
@@ -200,5 +236,5 @@ VN_FIELD_V1 = Source(
 SOURCES = {
     source.key: source
     for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, MENDELEY_SETHY_V2,
-                   MENDELEY_DAFFODIL_V1, VN_FIELD_V1)
+                   MENDELEY_DAFFODIL_V1, KAGGLE_PADDY, VN_FIELD_V1)
 }

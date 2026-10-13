@@ -4,10 +4,14 @@
 """
 
 import argparse
+import base64
+import json
 import os
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -26,26 +30,81 @@ def extracted_dir(source: Source) -> Path:
     return source_dir(source) / "extracted"
 
 
+KAGGLE_HELP = (
+    "Kaggle credentials not found. Create an API token at https://www.kaggle.com/settings (API section) and either\n"
+    "  - save the downloaded kaggle.json as ~/.kaggle/kaggle.json (legacy token), or\n"
+    "  - save a new-style token in ~/.kaggle/access_token or in the KAGGLE_API_TOKEN environment variable.\n"
+    "A competition also needs its rules accepted once, in the browser, with the same account."
+)
+
+
+def kaggle_auth_header(home: Path | None = None, environ: dict | None = None) -> str:
+    """The Authorization header value for the Kaggle API from the usual places, or SystemExit with instructions.
+
+    The token itself is never printed or logged."""
+    environ = os.environ if environ is None else environ
+    home = Path.home() if home is None else home
+    token = environ.get("KAGGLE_API_TOKEN", "").strip()
+    token_file = home / ".kaggle" / "access_token"
+    if not token and token_file.is_file():
+        token = token_file.read_text(encoding="utf-8").strip()
+    if token:
+        return f"Bearer {token}"
+
+    username, key = environ.get("KAGGLE_USERNAME", "").strip(), environ.get("KAGGLE_KEY", "").strip()
+    legacy = home / ".kaggle" / "kaggle.json"
+    if not (username and key) and legacy.is_file():
+        data = json.loads(legacy.read_text(encoding="utf-8"))
+        username, key = str(data.get("username", "")).strip(), str(data.get("key", "")).strip()
+    if username and key:
+        return "Basic " + base64.b64encode(f"{username}:{key}".encode()).decode()
+    raise SystemExit(KAGGLE_HELP)
+
+
+class DropAuthorizationOnRedirect(urllib.request.HTTPRedirectHandler):
+    """The API answers with a redirect to pre-signed storage, which rejects an Authorization header."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
+            redirected.remove_header("Authorization")
+        return redirected
+
+
 def fetch(file: RemoteFile, folder: Path) -> Path:
     target = folder / file.filename
-    if target.exists() and target.stat().st_size == file.size:
+    known_size = file.size > 0
+    if target.exists() and target.stat().st_size > 0 and (not known_size or target.stat().st_size == file.size):
         print(f"{file.filename}: already downloaded")
     else:
         partial = target.with_suffix(target.suffix + ".part")
-        print(f"{file.filename}: downloading {file.size / 1e9:.2f} GB")
-        request = urllib.request.Request(file.url, headers={"User-Agent": "agrisage-ai-training"})
-        with urllib.request.urlopen(request) as response, open(partial, "wb") as out:
-            done = 0
-            while chunk := response.read(1 << 20):
-                out.write(chunk)
-                done += len(chunk)
-                print(f"\r  {done / 1e6:,.0f} / {file.size / 1e6:,.0f} MB", end="", flush=True)
+        print(f"{file.filename}: downloading" + (f" {file.size / 1e9:.2f} GB" if known_size else ""))
+        headers = {"User-Agent": "agrisage-ai-training"}
+        if file.auth == "kaggle":
+            headers["Authorization"] = kaggle_auth_header()
+        opener = urllib.request.build_opener(DropAuthorizationOnRedirect)
+        try:
+            with opener.open(urllib.request.Request(file.url, headers=headers)) as response, open(partial, "wb") as out:
+                done = 0
+                while chunk := response.read(1 << 20):
+                    out.write(chunk)
+                    done += len(chunk)
+                    total = f" / {file.size / 1e6:,.0f}" if known_size else ""
+                    print(f"\r  {done / 1e6:,.0f}{total} MB", end="", flush=True)
+        except urllib.error.HTTPError as error:
+            partial.unlink(missing_ok=True)
+            if file.auth == "kaggle" and error.code in (401, 403):
+                raise SystemExit(f"Kaggle answered {error.code}. {KAGGLE_HELP}") from None
+            raise
         print()
         partial.replace(target)
 
     print(f"{file.filename}: checking sha256")
     actual = sha256_of(target)
-    if actual != file.sha256:
+    if not file.sha256:
+        print(f"  sha256 not recorded yet; this download is {actual}\n  put it in training/sources.py "
+              "(RemoteFile.sha256) so the next download is checked")
+    elif actual != file.sha256:
         raise SystemExit(f"{file.filename}: checksum {actual} does not match {file.sha256}; delete it and retry")
     return target
 
