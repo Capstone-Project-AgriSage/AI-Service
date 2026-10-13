@@ -35,7 +35,10 @@ def test_every_source_maps_folders_onto_known_codes():
         assert source.licence, f"{source.key} has no licence recorded"
         assert set(source.class_map.values()) <= allowed
         assert source.role in ("internal", "external")
-        assert all(file.sha256 and file.size > 0 for file in source.files)
+        for file in source.files:
+            # A download that needs someone's own credentials (Kaggle) cannot have its digest recorded by a person who
+            # never downloaded it; everything else is pinned by digest and size.
+            assert file.auth == "kaggle" or (file.sha256 and file.size > 0), f"{file.filename} is not pinned"
     assert SOURCES["mendeley-hx6f852hw4-v2"].role == "internal"
     external = [s for s in SOURCES.values() if s.role == "external"]
     assert len(external) >= 2
