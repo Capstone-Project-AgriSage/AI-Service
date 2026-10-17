@@ -241,6 +241,72 @@ ZENODO_VN_PEST = Source(
     role="external",
 )
 
+# Bangladesh Rice Research Institute (BRRI) experimental fields, Gazipur: phone photos (iPhone 11 / 11 Pro Max, rear
+# camera, 30-60 cm from the leaf, natural light), published as 640x480. Public domain (CC0). One RAR per class; no Brown
+# Spot. Bacterial Leaf Streak is a disease outside the five classes.
+DATAVERSE_BANGLARICELEAF_V2 = Source(
+    key="dataverse-banglariceleaf-v2",
+    title="BanglaRiceLeaf: A Benchmark Dataset for Automated Rice Leaf Disease Detection and Health Classification",
+    page="https://doi.org/10.7910/DVN/XAOBYW",
+    licence="CC0 1.0",
+    citation="Mahi, A. B. S.; Datta, A.; Chowdhury, S. U.; Mowla, T. J.; Helaly, T.; Ansari, T. H.; Begum, N. (2026). "
+             "BanglaRiceLeaf, Harvard Dataverse, V2. doi:10.7910/DVN/XAOBYW",
+    files=(
+        RemoteFile(url="https://dataverse.harvard.edu/api/access/datafile/13461685",
+                   filename="Bacterial Leaf Blight (BLB).rar",
+                   sha256="89990e0c832cbbe1c3e8418e0d116c196d85b0cc69560699240208537ff054f7", size=97_259_195),
+        RemoteFile(url="https://dataverse.harvard.edu/api/access/datafile/13461686",
+                   filename="Bacterial Leaf Streak (BLS).rar",
+                   sha256="b657131cfdb9721c4e176e41d33fc3cbbf4e3389e5f44ae80115d536811eae04", size=126_681_600),
+        RemoteFile(url="https://dataverse.harvard.edu/api/access/datafile/13461687",
+                   filename="Healthy Leaf.rar",
+                   sha256="67d80e473c4a1832c86c2572e3771be479220365c0ef61383c8e4bb9836a2062", size=51_808_843),
+        RemoteFile(url="https://dataverse.harvard.edu/api/access/datafile/13461688",
+                   filename="Leaf Blast.rar",
+                   sha256="695c50bbeec36d0e721b9f96f6541aefb0aba9a6e3cc25299243361e541e5f26", size=166_104_920),
+        RemoteFile(url="https://dataverse.harvard.edu/api/access/datafile/13461689",
+                   filename="Sheath Blight.rar",
+                   sha256="fc4add96fd0017b0a817925fc4422297cc1c46944b6192478d42fdb4ce3f1669", size=52_508_129),
+    ),
+    class_map={
+        "bacterialleafblightblb": "BACTERIAL_LEAF_BLIGHT",
+        "leafblast": "LEAF_BLAST",
+        "sheathblight": "SHEATH_BLIGHT",
+        "healthyleaf": "HEALTHY",
+        "bacterialleafstreakbls": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
+# Dhaka, Bangladesh (Daffodil International University, 2021): phone photos (Vivo Y15) of local rice, in the field and on
+# a white background, at different times and weather. Brown Spot and Sheath Blight are the classes most sources lack.
+MENDELEY_DHAN_SHOMADHAN_V1 = Source(
+    key="mendeley-znsxdctwtt-v1",
+    title="Dhan-Shomadhan: A Dataset of Rice Leaf Disease Classification for Bangladeshi Local Rice",
+    page="https://data.mendeley.com/datasets/znsxdctwtt/1",
+    licence="CC BY 4.0",
+    citation="Hossain, M. F.; Abujar, S.; Noori, S. R. H.; Hossain, S. A. (2021). Dhan-Shomadhan, Mendeley Data, V1. "
+             "doi:10.17632/znsxdctwtt.1 (arXiv:2309.07515)",
+    files=(
+        RemoteFile(url="https://data.mendeley.com/public-api/zip/znsxdctwtt/download/1",
+                   filename="Dhan-Shomadhan.zip",
+                   sha256="f8e43ba726d07d131c71ede227f41808add1ecdfe191b16ea1b0de733b4c47c7", size=1_960_579_997),
+    ),
+    # The archive spells some folders wrongly ("Browon Spot", "Shath Blight", "Rice Turgro"): both spellings are mapped.
+    # A field-background and a white-background folder hold the same five classes.
+    class_map={
+        "brownspot": "BROWN_SPOT",
+        "browonspot": "BROWN_SPOT",
+        "riceblast": "LEAF_BLAST",
+        "sheathblight": "SHEATH_BLIGHT",
+        "shathblight": "SHEATH_BLIGHT",
+        "leafscaled": OUT_OF_SCOPE,
+        "ricetungro": OUT_OF_SCOPE,
+        "riceturgro": OUT_OF_SCOPE,
+    },
+    role="external",
+)
+
 # Tamil Nadu, India. 10 classes in the competition's training images (no Sheath Blight). Needs the Kaggle credentials of
 # the person downloading and the competition rules accepted once in the browser; see training.download.
 KAGGLE_PADDY = Source(
@@ -297,5 +363,6 @@ VN_FIELD_V1 = Source(
 SOURCES = {
     source.key: source
     for source in (MENDELEY_RICE_V2, MENDELEY_RICELEAFBD_SYLHET, MENDELEY_RICELEAFBD_DHAKA, MENDELEY_SETHY_V2,
-                   MENDELEY_DAFFODIL_V1, MENDELEY_BLAST_V2, KAGGLE_PADDY, ZENODO_VN_PEST, VN_FIELD_V1)
+                   MENDELEY_DAFFODIL_V1, MENDELEY_BLAST_V2, DATAVERSE_BANGLARICELEAF_V2, MENDELEY_DHAN_SHOMADHAN_V1,
+                   KAGGLE_PADDY, ZENODO_VN_PEST, VN_FIELD_V1)
 }

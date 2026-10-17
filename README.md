@@ -232,13 +232,15 @@ Dataset chính: Hasan, M.; Khatun, S.; Raihan, M. A.; et al. (2023). *Rice Leaf 
 
 Chỉ dùng **ảnh gốc** của dataset, không dùng ảnh augment có sẵn: augment sau khi chia tập là cách duy nhất để các bản sao của một ảnh không rơi vào hai tập khác nhau.
 
-Các nguồn khác (đều CC BY 4.0, khai báo trong `training/sources.py`, ảnh thô nằm ngoài git):
+Các nguồn khác (CC BY 4.0 trừ khi ghi khác, khai báo trong `training/sources.py`, ảnh thô nằm ngoài git):
 
 | Nguồn | Dùng để | Ghi chú |
 |---|---|---|
 | RiceLeafBD Sylhet, Mendeley kx9rx8p2mz; RiceLeafBD Dhaka, Mendeley sjkptpgv79 | huấn luyện model cuối và kiểm tra ngoài | Bangladesh, ảnh điện thoại ngoài ruộng |
 | Sethy, Mendeley fwcj7stb8r (Ấn Độ) | kiểm tra ngoài | 300×300, chỉ khoảng 1.600 nhóm ảnh độc lập trong 5.900 file |
 | Daffodil, Mendeley g7tcwvshff (Bangladesh) | kiểm tra ngoài | chỉ ảnh gốc; ảnh lưu ở nhiều lớp bị loại |
+| BanglaRiceLeaf, Harvard Dataverse doi:10.7910/DVN/XAOBYW (Bangladesh, CC0) | kiểm tra ngoài, thử gộp 7 nguồn | 4.152 ảnh 640×480; không có Brown Spot; Bacterial Leaf Streak làm bộ bệnh lạ |
+| Dhan-Shomadhan, Mendeley znsxdctwtt (Bangladesh) | kiểm tra ngoài, thử gộp 7 nguồn | 1.106 ảnh nền trắng và nền ruộng; Tungro, Leaf Scald làm bộ bệnh lạ |
 | Mendeley z4hx2v3ywc | kiểm tra khoảng cách chụp | ảnh toàn cây, không phải cận cảnh lá |
 | Zenodo 8418217, Quach et al. (FPT Cần Thơ, Việt Nam) | kiểm tra ngoài 5 lớp | 3.154 ảnh **sâu hại** ĐBSCL, Viện Lúa ĐBSCL kiểm nhãn |
 | Paddy Doctor (Kaggle, Ấn Độ) | chưa tải | cần token Kaggle và chấp nhận điều khoản cuộc thi; giấy phép chưa xác nhận |

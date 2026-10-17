@@ -16,7 +16,7 @@
 
 ## 2. Dữ liệu
 
-Tất cả đều CC BY 4.0, ảnh chụp ở Bangladesh trừ khi ghi khác. Tập huấn luyện chỉ gồm 3 nguồn đầu.
+Tất cả đều CC BY 4.0, ảnh chụp ở Bangladesh, trừ khi ghi khác. Tập huấn luyện chỉ gồm 3 nguồn đầu.
 
 | Nguồn | Vai trò | Ảnh dùng | Ghi chú |
 |---|---|---|---|
@@ -25,6 +25,8 @@ Tất cả đều CC BY 4.0, ảnh chụp ở Bangladesh trừ khi ghi khác. T�
 | RiceLeafBD Dhaka, sjkptpgv79 | train / kiểm tra ngoài | 3.150 | nhiều ảnh gần trùng; không có Bacterial Leaf Blight, Brown Spot |
 | Sethy, Mendeley fwcj7stb8r (Ấn Độ) | kiểm tra ngoài | 5.842 file, 1.591 nhóm | 300×300 cắt từ một số ít ảnh gốc; không có Healthy, Sheath Blight |
 | Daffodil, Mendeley g7tcwvshff | kiểm tra ngoài | 1.413 sau lọc | ảnh điện thoại; 40 nhóm ảnh bị lưu ở nhiều lớp khác nhau bị loại |
+| BanglaRiceLeaf, Harvard Dataverse XAOBYW (CC0) | kiểm tra ngoài | 3.097 trong 5 lớp, 1.055 bệnh lạ | 640×480; không có Brown Spot; Bacterial Leaf Streak dùng làm bệnh lạ |
+| Dhan-Shomadhan, Mendeley znsxdctwtt | kiểm tra ngoài | 669 trong 5 lớp, 404 bệnh lạ | nền trắng và nền ruộng; 11 nhóm ảnh lưu ở nhiều lớp bị loại; Tungro, Leaf Scald dùng làm bệnh lạ |
 | Mendeley z4hx2v3ywc | kiểm tra ngoài | 223 nhóm | ảnh **toàn cây** trong ruộng, nhãn Rice Blast, không phải cận cảnh lá |
 | Zenodo 8418217 (FPT Cần Thơ, Việt Nam) | kiểm tra ngoài (ngoài 5 lớp) | 3.154 | 10 loại **sâu hại**, nhãn do Viện Lúa ĐBSCL kiểm; không có bệnh |
 

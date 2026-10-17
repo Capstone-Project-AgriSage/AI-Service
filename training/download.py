@@ -109,17 +109,43 @@ def fetch(file: RemoteFile, folder: Path) -> Path:
     return target
 
 
+def safe_member_path(name: str) -> str:
+    """Windows cannot create a file or folder whose name ends with a space or a dot, and some archives have such names
+    (Dhan-Shomadhan ships "Field Background  /"): strip them from every part of the path. Empty parts are dropped."""
+    parts = [part.rstrip(" .") for part in name.replace("\\", "/").split("/")]
+    return "/".join(part for part in parts if part)
+
+
 def unpack(archive: Path, destination: Path) -> None:
     if archive.suffix.lower() in (".rar", ".7z"):
         unpack_with_tool(archive, destination)
         return
     with zipfile.ZipFile(archive) as zipped:
-        for member in zipped.infolist():
-            # Refuse paths that would land outside the destination ("zip slip").
-            resolved = (destination / member.filename).resolve()
-            if not resolved.is_relative_to(destination.resolve()):
+        members = [(member, safe_member_path(member.filename)) for member in zipped.infolist()]
+        sources: dict[str, str] = {}
+        root = destination.resolve()
+        for member, relative in members:
+            # Refuse paths that would land outside the destination ("zip slip"), before anything is written. The raw
+            # name is checked too: cleaning turns ".." into nothing, which must not make an escaping path acceptable.
+            raw_escapes = not (destination / member.filename).resolve().is_relative_to(root)
+            if raw_escapes or ".." in member.filename.replace("\\", "/").split("/") or \
+                    (relative and not (destination / relative).resolve().is_relative_to(root)):
                 raise SystemExit(f"{archive.name}: unsafe path {member.filename!r}")
-        zipped.extractall(destination)
+            if relative and not member.is_dir():
+                if relative in sources:
+                    raise SystemExit(f"{archive.name}: {member.filename!r} and {sources[relative]!r} would both be "
+                                     f"written to {relative!r}")
+                sources[relative] = member.filename
+        for member, relative in members:
+            if not relative:
+                continue
+            target = destination / relative
+            if member.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zipped.open(member) as stream, open(target, "wb") as out:
+                shutil.copyfileobj(stream, out)
 
 
 def unpack_with_tool(archive: Path, destination: Path) -> None:
