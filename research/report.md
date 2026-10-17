@@ -66,6 +66,30 @@ Accuracy trên nguồn bị giữ lại (một seed): xem bảng trong `README.m
 với augmentation mạnh, bốn linear probe trên đặc trưng đóng băng DINOv2/CLIP/ResNet50) đều chỉ đạt 0,23–0,63; không cách nào
 khá hơn rõ rệt (chênh dưới 0,1 trên một seed).
 
+### 4.2b Bảy nguồn, bỏ nền giấy, cân bằng nguồn — `results/loso-v5.md`, `loso-v6.md`, `loso-v6b.md`
+Leave-one-source-out trên 7 nguồn (thêm BanglaRiceLeaf, Dhan-Shomadhan), ResNet50, công thức của 0.1.0, một seed mỗi lượt.
+v5 = công thức đó; v6 = v5 + bỏ nền giấy (`--paper-background replace`) + cân bằng nguồn trong từng lớp (`--balance
+source-class`); v6b = v5 + chỉ cân bằng. Cột 0.1.0 là model 0.1.0 (train trên hx6, kx9, sjk) chấm trên cùng nguồn.
+
+| Nguồn bị giữ | 0.1.0 | v5 | v6 | v6b |
+|---|---|---|---|---|
+| BanglaRiceLeaf | 0,589 | 0,637 | 0,643 | 0,591 |
+| Dhan-Shomadhan | 0,256 | 0,285 | 0,291 | 0,281 |
+| Sethy | 0,634 | 0,694 | 0,646 | 0,622 |
+| Daffodil | 0,624 | 0,649 | 0,659 | 0,678 |
+| **trung bình** | **0,526** | **0,566** | **0,560** | **0,543** |
+
+- Thêm nguồn giúp khoảng +4 điểm, chủ yếu ở Leaf Blast (recall 0,06 → 0,35 trên BanglaRiceLeaf, 0,05 → 0,39 trên Sethy).
+- Bỏ nền giấy và cân bằng **không giúp**: v6 ngang v5, chỉ cân bằng (v6b) còn kém hơn. Chênh lệch vài điểm trên một seed
+  chưa đủ để kết luận theo hướng nào, nhưng không có dấu hiệu cải thiện.
+- Ba nguồn (Daffodil, RiceLeafBD Dhaka, Dhan-Shomadhan) chụp lá trên giấy, mà trên giấy gần như chỉ có Leaf Blast, Sheath
+  Blight, Healthy. Ảnh nền trắng của Dhan-Shomadhan bị gọi là Leaf Blast gần hết (Brown Spot 0/87, Sheath Blight 4/210)
+  **kể cả khi đã bỏ giấy** (v6): đường tắt không nằm ở điểm ảnh nền mà ở cách trình bày (một lá đơn lẻ, mảnh, cắt rời;
+  ảnh 4160 px thu nhỏ còn vết bệnh vài điểm ảnh). Ảnh ruộng của nguồn này chỉ đúng 3–5% ở cả ba bản.
+- Model gộp 7 nguồn (`final-v2`) không còn bộ lá nào chưa thấy để chấm; ước lượng trung thực là trung bình v5. Trên ảnh
+  sâu hại Việt Nam nó vẫn tự tin trung bình 0,81 với temperature cùng nguồn (0,49), nên phải hiệu chỉnh trên nguồn lạ như
+  0.1.0 trước khi dùng.
+
 ### 4.3 Calibration khi đổi nguồn (RQ2) — `results/shift-v1.md`
 Trên 4.343 ảnh của ba nguồn bị giữ lại: accuracy 0,48; với temperature cùng nguồn (0,39–0,55) độ tự tin trung bình trên
 nguồn hx6 là 0,97 trong khi accuracy 0,37 (ECE 0,60). Temperature fit trên nguồn lạ = **1,87**; ECE gộp 0,13.
