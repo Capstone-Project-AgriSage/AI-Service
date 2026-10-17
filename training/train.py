@@ -23,11 +23,13 @@ import numpy as np
 import torch
 from sklearn.metrics import f1_score
 from torch import nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from agrisage_ai.labels import CLASS_CODES
 from agrisage_ai.models import ARCHITECTURES, build_model, head_parameters, pick_device, set_backbone_trainable
-from training.data import AUGMENT_LEVELS, CachedPhotos, read_split
+from training.backgrounds import MASK_VERSION, PaperMasks
+from training.data import AUGMENT_LEVELS, PAPER_MODES, CachedPhotos, read_split, source_balanced_weights
+from training.prepare import cache_dir
 from training.provenance import file_sha256, git_commit
 
 RUNS_DIR = Path("runs")
@@ -111,6 +113,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--class-weights", choices=("balanced", "none"), default="balanced")
     parser.add_argument("--augment", choices=AUGMENT_LEVELS, default="mild")
     parser.add_argument("--label-smoothing", type=float, default=0.0)
+    parser.add_argument("--balance", choices=("none", "source-class"), default="none",
+                        help="source-class: sample every class equally and its sources by the square root of their "
+                             "size (replaces --class-weights)")
+    parser.add_argument("--paper-background", choices=PAPER_MODES, default="keep",
+                        help="replace: crop leaves on paper and swap the paper for random backgrounds in training, "
+                             "the neutral colour in evaluation (needs python -m training.backgrounds first)")
     parser.add_argument("--patience", type=int, default=8, help="fine-tune epochs without a better val macro F1")
     parser.add_argument("--seed", type=int, default=42)
     # 0 = load photos in the main process. The cached photos are small, so this is fast enough, and on Windows every
@@ -120,6 +128,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--no-eval", action="store_true")
     args = parser.parse_args(argv)
     args.resize_short_side = args.resize_short_side or args.input_size
+    if args.balance != "none" and args.class_weights != "none":
+        # The sampler already gives every class the same share; weighting the loss as well would count it twice.
+        print("--balance replaces --class-weights: class weights set to none")
+        args.class_weights = "none"
 
     seed_everything(args.seed)
     device = pick_device(args.device)
@@ -132,19 +144,35 @@ def main(argv: list[str] | None = None) -> None:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = RUNS_DIR / "-".join(x for x in (stamp, args.arch, args.name) if x)
     run_dir.mkdir(parents=True)
+    masks = PaperMasks(args.cache_short_side) if args.paper_background == "replace" else None
+    # Backgrounds for leaves taken off their paper: healthy field photos of the training set, so no lesion of
+    # another class (and nothing of a held-out source) can appear behind a leaf.
+    background_pool = [cache_dir(r.source, args.cache_short_side) / f"{r.sha1}.jpg" for r in subsets["train"]
+                       if masks is not None and r.label == "HEALTHY" and masks.get(r.source, r.sha1) is None]
+    if masks is not None and not background_pool:
+        print("no healthy field photo in train: paper is replaced by plain colours only")
     config = {**{k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
               "device": str(device), "torch": torch.__version__,
               "git_commit": git_commit(), "split_sha256": file_sha256(args.split),
               "counts": {s: len(v) for s, v in subsets.items()}, "class_labels": list(CLASS_CODES)}
+    if masks is not None:
+        config["paper_mask_version"] = MASK_VERSION
+        config["background_pool"] = len(background_pool)
     (run_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     print(f"run {run_dir} on {device}: " + ", ".join(f"{s} {len(v)}" for s, v in subsets.items()))
 
     def loader(split: str, train: bool) -> DataLoader:
         dataset = CachedPhotos(subsets[split], args.cache_short_side, args.input_size, args.resize_short_side, train,
-                               augment=args.augment)
+                               augment=args.augment, paper=args.paper_background, masks=masks,
+                               background_pool=background_pool)
         workers = args.workers if train else 0  # evaluation passes are short; extra processes cost more than they save
-        return DataLoader(dataset, batch_size=args.batch_size, shuffle=train, num_workers=workers,
-                          pin_memory=device.type == "cuda", persistent_workers=workers > 0, drop_last=False)
+        sampler = None
+        if train and args.balance == "source-class":
+            sampler = WeightedRandomSampler(source_balanced_weights(subsets[split]), num_samples=len(dataset),
+                                            replacement=True, generator=torch.Generator().manual_seed(args.seed))
+        return DataLoader(dataset, batch_size=args.batch_size, shuffle=train and sampler is None, sampler=sampler,
+                          num_workers=workers, pin_memory=device.type == "cuda", persistent_workers=workers > 0,
+                          drop_last=False)
 
     train_loader, val_loader = loader("train", True), loader("val", False)
     model = build_model(args.arch, len(CLASS_CODES), pretrained=True, dropout=args.dropout).to(device)

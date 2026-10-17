@@ -34,6 +34,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     config = json.loads((args.run / "config.json").read_text(encoding="utf-8"))
+    if config.get("paper_background", "keep") != "keep":
+        # The service only resizes and centre-crops; this model was evaluated on photos with the paper removed.
+        raise SystemExit(f"{args.run}: trained with --paper-background {config['paper_background']}, which the "
+                         "service does not do yet; it cannot be exported until it does")
     metrics_path = args.run / "metrics.json"
     if not metrics_path.exists():
         raise SystemExit(f"{args.run}: no metrics.json; run training.evaluate first")
