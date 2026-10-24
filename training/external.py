@@ -32,6 +32,7 @@ from torch.utils.data import DataLoader
 from agrisage_ai.calibration import confidence_and_margin, expected_calibration_error, softmax
 from agrisage_ai.labels import CLASS_CODES
 from agrisage_ai.models import build_model, pick_device
+from training.backgrounds import PaperMasks
 from training.data import NOT_A_CLASS, CachedPhotos, Record, read_split
 from training.evaluate import COVERAGE_TARGETS, selective
 from training.prepare import SPLITS_DIR, cache_dir
@@ -42,8 +43,10 @@ NEAR_COPY_DISTANCE = 6
 
 
 def logits_for(model, records: list[Record], config: dict, device, batch_size: int = 64) -> np.ndarray:
+    paper = config.get("paper_background", "keep")  # the run's own evaluation view, paper removed or not
     dataset = CachedPhotos(records, config["cache_short_side"], config["input_size"], config["resize_short_side"],
-                           train=False)
+                           train=False, paper=paper,
+                           masks=PaperMasks(config["cache_short_side"]) if paper == "replace" else None)
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
     out = []
     with torch.inference_mode():

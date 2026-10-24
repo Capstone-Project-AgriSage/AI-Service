@@ -1,0 +1,345 @@
+{
+  "sources": [
+    "pool7-hold-bangla",
+    "pool7-hold-dhan",
+    "pool7-hold-sethy",
+    "pool7-hold-daff"
+  ],
+  "photos": 9709,
+  "temperature": 1.3925,
+  "pooled": {
+    "n": 9709,
+    "accuracy": 0.6412,
+    "mean_confidence": 0.6367,
+    "ece": 0.0401,
+    "nll": 1.0414
+  },
+  "risk_among_most_confident": {
+    "pooled": {
+      "1%": 0.0103,
+      "5%": 0.033,
+      "10%": 0.0587,
+      "20%": 0.0911,
+      "50%": 0.1881,
+      "100%": 0.3588
+    },
+    "pool7-hold-bangla": {
+      "1%": 0.0,
+      "5%": 0.0323,
+      "10%": 0.0452,
+      "20%": 0.0695,
+      "50%": 0.1893,
+      "100%": 0.3629
+    },
+    "pool7-hold-dhan": {
+      "1%": 0.8571,
+      "5%": 0.8788,
+      "10%": 0.7164,
+      "20%": 0.6015,
+      "50%": 0.5586,
+      "100%": 0.7147
+    },
+    "pool7-hold-sethy": {
+      "1%": 0.0,
+      "5%": 0.0,
+      "10%": 0.0243,
+      "20%": 0.0375,
+      "50%": 0.116,
+      "100%": 0.3064
+    },
+    "pool7-hold-daff": {
+      "1%": 0.1429,
+      "5%": 0.0986,
+      "10%": 0.0993,
+      "20%": 0.1277,
+      "50%": 0.2153,
+      "100%": 0.3506
+    }
+  },
+  "per_source": {
+    "pool7-hold-bangla": {
+      "in_domain_temperature": 0.5658,
+      "temperature_from_other_sources": 1.4682,
+      "with_in_domain_temperature": {
+        "n": 3097,
+        "accuracy": 0.6371,
+        "mean_confidence": 0.8756,
+        "ece": 0.2396,
+        "nll": 1.3123
+      },
+      "with_pooled_temperature": {
+        "n": 3097,
+        "accuracy": 0.6371,
+        "mean_confidence": 0.6226,
+        "ece": 0.0599,
+        "nll": 0.9806
+      },
+      "with_temperature_from_other_sources": {
+        "n": 3097,
+        "accuracy": 0.6371,
+        "mean_confidence": 0.6039,
+        "ece": 0.061,
+        "nll": 0.9866
+      }
+    },
+    "pool7-hold-dhan": {
+      "in_domain_temperature": 0.5694,
+      "temperature_from_other_sources": 1.2874,
+      "with_in_domain_temperature": {
+        "n": 666,
+        "accuracy": 0.2853,
+        "mean_confidence": 0.9131,
+        "ece": 0.6278,
+        "nll": 3.7041
+      },
+      "with_pooled_temperature": {
+        "n": 666,
+        "accuracy": 0.2853,
+        "mean_confidence": 0.6451,
+        "ece": 0.3598,
+        "nll": 1.9304
+      },
+      "with_temperature_from_other_sources": {
+        "n": 666,
+        "accuracy": 0.2853,
+        "mean_confidence": 0.6764,
+        "ece": 0.3911,
+        "nll": 2.0034
+      }
+    },
+    "pool7-hold-sethy": {
+      "in_domain_temperature": 0.5787,
+      "temperature_from_other_sources": 1.5377,
+      "with_in_domain_temperature": {
+        "n": 4534,
+        "accuracy": 0.6936,
+        "mean_confidence": 0.8611,
+        "ece": 0.1678,
+        "nll": 1.2308
+      },
+      "with_pooled_temperature": {
+        "n": 4534,
+        "accuracy": 0.6936,
+        "mean_confidence": 0.6293,
+        "ece": 0.0725,
+        "nll": 0.943
+      },
+      "with_temperature_from_other_sources": {
+        "n": 4534,
+        "accuracy": 0.6936,
+        "mean_confidence": 0.5956,
+        "ece": 0.1023,
+        "nll": 0.956
+      }
+    },
+    "pool7-hold-daff": {
+      "in_domain_temperature": 0.5511,
+      "temperature_from_other_sources": 1.3583,
+      "with_in_domain_temperature": {
+        "n": 1412,
+        "accuracy": 0.6494,
+        "mean_confidence": 0.9191,
+        "ece": 0.2705,
+        "nll": 1.7787
+      },
+      "with_pooled_temperature": {
+        "n": 1412,
+        "accuracy": 0.6494,
+        "mean_confidence": 0.6873,
+        "ece": 0.0435,
+        "nll": 1.0713
+      },
+      "with_temperature_from_other_sources": {
+        "n": 1412,
+        "accuracy": 0.6494,
+        "mean_confidence": 0.6965,
+        "ece": 0.0471,
+        "nll": 1.0745
+      }
+    }
+  },
+  "policies": [
+    {
+      "target_risk": 0.05,
+      "found": true,
+      "min_confidence": 0.86,
+      "min_margin": 0.0,
+      "accepted": 698,
+      "coverage": 0.0719,
+      "risk": 0.0473,
+      "ood_accepted_rate": 0.0187,
+      "leave_one_source_out": {
+        "pool7-hold-bangla": {
+          "min_confidence": 0.84,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.0841,
+          "chosen_on_risk": 0.0468,
+          "held_out_coverage": 0.0436,
+          "held_out_risk": 0.037
+        },
+        "pool7-hold-dhan": {
+          "min_confidence": 0.88,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.0937,
+          "chosen_on_risk": 0.0472,
+          "held_out_coverage": 0.0105,
+          "held_out_risk": 0.8571
+        },
+        "pool7-hold-sethy": {
+          "min_confidence": 0.87,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.0041,
+          "chosen_on_risk": 0.0476,
+          "held_out_coverage": 0.015,
+          "held_out_risk": 0.0
+        },
+        "pool7-hold-daff": {
+          "min_confidence": 0.85,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.0968,
+          "chosen_on_risk": 0.0399,
+          "held_out_coverage": 0.1771,
+          "held_out_risk": 0.132
+        }
+      }
+    },
+    {
+      "target_risk": 0.1,
+      "found": true,
+      "min_confidence": 0.77,
+      "min_margin": 0.0,
+      "accepted": 2566,
+      "coverage": 0.2643,
+      "risk": 0.0966,
+      "ood_accepted_rate": 0.1465,
+      "leave_one_source_out": {
+        "pool7-hold-bangla": {
+          "min_confidence": 0.77,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.2314,
+          "chosen_on_risk": 0.0954,
+          "held_out_coverage": 0.1779,
+          "held_out_risk": 0.0762
+        },
+        "pool7-hold-dhan": {
+          "min_confidence": 0.78,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.3271,
+          "chosen_on_risk": 0.0923,
+          "held_out_coverage": 0.1637,
+          "held_out_risk": 0.6514
+        },
+        "pool7-hold-sethy": {
+          "min_confidence": 0.81,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.0707,
+          "chosen_on_risk": 0.0956,
+          "held_out_coverage": 0.109,
+          "held_out_risk": 0.0324
+        },
+        "pool7-hold-daff": {
+          "min_confidence": 0.75,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.306,
+          "chosen_on_risk": 0.0949,
+          "held_out_coverage": 0.4823,
+          "held_out_risk": 0.2115
+        }
+      }
+    },
+    {
+      "target_risk": 0.2,
+      "found": true,
+      "min_confidence": 0.63,
+      "min_margin": 0.45,
+      "accepted": 5170,
+      "coverage": 0.5325,
+      "risk": 0.1994,
+      "ood_accepted_rate": 0.488,
+      "leave_one_source_out": {
+        "pool7-hold-bangla": {
+          "min_confidence": 0.62,
+          "min_margin": 0.45,
+          "chosen_on_coverage": 0.5339,
+          "chosen_on_risk": 0.1994,
+          "held_out_coverage": 0.4614,
+          "held_out_risk": 0.1763
+        },
+        "pool7-hold-dhan": {
+          "min_confidence": 0.61,
+          "min_margin": 0.4,
+          "chosen_on_coverage": 0.6047,
+          "chosen_on_risk": 0.1986,
+          "held_out_coverage": 0.7237,
+          "held_out_risk": 0.6266
+        },
+        "pool7-hold-sethy": {
+          "min_confidence": 0.68,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.3687,
+          "chosen_on_risk": 0.1887,
+          "held_out_coverage": 0.3529,
+          "held_out_risk": 0.0619
+        },
+        "pool7-hold-daff": {
+          "min_confidence": 0.62,
+          "min_margin": 0.45,
+          "chosen_on_coverage": 0.539,
+          "chosen_on_risk": 0.1997,
+          "held_out_coverage": 0.682,
+          "held_out_risk": 0.2596
+        }
+      }
+    },
+    {
+      "target_risk": 0.3,
+      "found": true,
+      "min_confidence": 0.44,
+      "min_margin": 0.15,
+      "accepted": 7992,
+      "coverage": 0.8232,
+      "risk": 0.2993,
+      "ood_accepted_rate": 0.7803,
+      "leave_one_source_out": {
+        "pool7-hold-bangla": {
+          "min_confidence": 0.0,
+          "min_margin": 0.15,
+          "chosen_on_coverage": 0.8435,
+          "chosen_on_risk": 0.2987,
+          "held_out_coverage": 0.846,
+          "held_out_risk": 0.3191
+        },
+        "pool7-hold-dhan": {
+          "min_confidence": 0.0,
+          "min_margin": 0.1,
+          "chosen_on_coverage": 0.9077,
+          "chosen_on_risk": 0.2996,
+          "held_out_coverage": 0.9429,
+          "held_out_risk": 0.699
+        },
+        "pool7-hold-sethy": {
+          "min_confidence": 0.55,
+          "min_margin": 0.0,
+          "chosen_on_coverage": 0.6352,
+          "chosen_on_risk": 0.2997,
+          "held_out_coverage": 0.5803,
+          "held_out_risk": 0.149
+        },
+        "pool7-hold-daff": {
+          "min_confidence": 0.44,
+          "min_margin": 0.15,
+          "chosen_on_coverage": 0.8204,
+          "chosen_on_risk": 0.2997,
+          "held_out_coverage": 0.8931,
+          "held_out_risk": 0.3156
+        }
+      }
+    }
+  ],
+  "runs": [
+    "20261017-153812-resnet50-loso-v5.hold-bangla.s1",
+    "20261017-163301-resnet50-loso-v5.hold-dhan.s1",
+    "20261017-182059-resnet50-loso-v5.hold-sethy.s1",
+    "20261017-191615-resnet50-loso-v5.hold-daff.s1"
+  ]
+}

@@ -111,7 +111,37 @@ duyệt (Human Review) quyết, và không thể nói độ chính xác ngoài �
 nhãn; (2) temperature chọn trên val cùng nguồn không sửa được việc quá tự tin khi đổi nguồn (ECE ngoài miền 0,17–0,60).
 Mỗi ô chỉ một seed, nên chênh lệch dưới khoảng 0,1 chưa đủ để xếp hạng các cách làm.
 
-## Model 0.1.0 (ứng viên cho demo)
+Với **7 nguồn** (thêm Sethy, Daffodil, BanglaRiceLeaf, Dhan-Shomadhan; `research/report.md` §4.2b), ResNet50 cùng công
+thức đạt trung bình **0,57** trên nguồn bị giữ lại (0,64 / 0,29 / 0,69 / 0,65 cho BanglaRiceLeaf / Dhan-Shomadhan /
+Sethy / Daffodil), so với 0,53 của model 0.1.0 trên cùng ảnh. Bỏ nền giấy và cân bằng nguồn (`--paper-background`,
+`--balance`) không cải thiện thêm.
+
+## Model 0.2.0 (đang dùng, thay 0.1.0)
+
+ResNet50, cùng công thức 0.1.0, huấn luyện trên **cả bảy nguồn** (`splits/pool7-all.csv`: 6.790 ảnh train, 1.468 val,
+2.110 test; một ảnh mỗi nhóm gần trùng), một seed (`results/final-v2.md`). Run `20261017-201448-resnet50-final-v2.pool.s1`.
+
+| | Kết quả |
+|---|---|
+| Macro F1 test, cùng 7 nguồn | 0,984 (CI 95% 0,978–0,989) |
+| Accuracy trên nguồn **chưa thấy** (leave-one-source-out cùng công thức, `results/loso-v5.md`) | **0,57** trung bình (0,29–0,69) |
+| Độ trễ CPU | 56 ms/ảnh |
+
+- **Temperature = 1,39**, fit trên câu trả lời của 4 nguồn bị giữ lại (`results/shift-v2.md`; ECE gộp 0,04). Temperature
+  cùng nguồn là 0,49: với nó model báo tự tin trung bình 0,81 cả trên ảnh sâu hại Việt Nam.
+- **Lần này độ tự tin có ích trên nguồn lạ, trừ Dhan-Shomadhan:** trong 20% câu trả lời tự tin nhất, 4–13% sai ở
+  BanglaRiceLeaf / Sethy / Daffodil, nhưng 60% ở Dhan-Shomadhan.
+- **`policy-2`: confidence ≥ 0,77** (margin ≥ 0,20 không thêm điều kiện nào khi confidence ≥ 0,77). Chọn cho mục tiêu
+  ≤ 10% sai trên nguồn lạ gộp: chấp nhận 26% ảnh, 9,7% trong số đó sai, và vẫn chấp nhận 15% ảnh bệnh ngoài 5 lớp. Chọn
+  trên hai nguồn rồi áp lên nguồn thứ ba thì sai 3–21%, riêng Dhan-Shomadhan 65%. Vì vậy mọi ca vẫn do người duyệt.
+- Ảnh chụp **cả cây** (Mendeley z4hx2v3ywc) chỉ đúng 7%: model dành cho ảnh chụp gần một lá.
+- Kiểm tra artifact: `training.verify_artifact`, 60 ảnh test, trùng lớp 100%, lệch xác suất trung bình 0,007.
+
+```
+python -m training.export --run runs/20261017-201448-resnet50-final-v2.pool.s1 --version 0.2.0 --shift-calibration results/shift-v2.json
+```
+
+## Model 0.1.0 (đã thay bằng 0.2.0)
 
 ResNet50, augmentation mạnh, label smoothing 0,1, huấn luyện trên **cả ba nguồn** (`splits/pool-all.csv`: 3.032 ảnh
 train, 655 val, 656 test), hai seed (`results/final-v1.md`):
@@ -159,25 +189,25 @@ set AI_STUB=1
 uvicorn agrisage_ai.service.main:app --port 8001
 
 # Có model
-set AI_ARTIFACT_DIR=artifacts\agrisage-rice-classifier-0.1.0
+set AI_ARTIFACT_DIR=artifacts\agrisage-rice-classifier-0.2.0
 uvicorn agrisage_ai.service.main:app --port 8001
 ```
 
 Hoặc dùng script cho Windows (đọc `AI_API_KEY` từ biến môi trường):
 ```
-.\scripts\serve.ps1 -Artifact artifacts\agrisage-rice-classifier-0.1.0
+.\scripts\serve.ps1 -Artifact artifacts\agrisage-rice-classifier-0.2.0
 .\scripts\serve.ps1 -Stub
 ```
 
 Docker (chỉ chạy service, CPU, không có code train hay dataset):
 ```
 docker build -t agrisage-ai .
-docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%\artifacts\agrisage-rice-classifier-0.1.0:/models/current:ro" agrisage-ai
+docker run --rm -p 8001:8001 -e AI_API_KEY=change-me     -v "%cd%\artifacts\agrisage-rice-classifier-0.2.0:/models/current:ro" agrisage-ai
 ```
 `Dockerfile` chưa được build thử trên máy phát triển (Docker Desktop không chạy, ổ C còn ít chỗ): build lần đầu trên
 máy demo rồi kiểm `curl localhost:8001/health`.
 
-Tải một model đã phát hành lên máy chủ không có repo train: `python scripts/fetch_model.py --url <asset .zip> --sha256 <hex>`. Repo này private nên cần `GITHUB_TOKEN` (quyền đọc repo); script tự đổi URL release của github.com sang URL API và kiểm sha256 trước khi giải nén. Model 0.1.0: https://github.com/Capstone-Project-AgriSage/AI-Service/releases/tag/v0.1.0.
+Tải một model đã phát hành lên máy chủ không có repo train: `python scripts/fetch_model.py --url <asset .zip> --sha256 <hex>`. Repo này private nên cần `GITHUB_TOKEN` (quyền đọc repo); script tự đổi URL release của github.com sang URL API và kiểm sha256 trước khi giải nén. Model 0.2.0: https://github.com/Capstone-Project-AgriSage/AI-Service/releases/tag/v0.2.0 (0.1.0: tag v0.1.0).
 
 Tài liệu API tự sinh có ở http://localhost:8001/docs.
 
@@ -232,13 +262,15 @@ Dataset chính: Hasan, M.; Khatun, S.; Raihan, M. A.; et al. (2023). *Rice Leaf 
 
 Chỉ dùng **ảnh gốc** của dataset, không dùng ảnh augment có sẵn: augment sau khi chia tập là cách duy nhất để các bản sao của một ảnh không rơi vào hai tập khác nhau.
 
-Các nguồn khác (đều CC BY 4.0, khai báo trong `training/sources.py`, ảnh thô nằm ngoài git):
+Các nguồn khác (CC BY 4.0 trừ khi ghi khác, khai báo trong `training/sources.py`, ảnh thô nằm ngoài git):
 
 | Nguồn | Dùng để | Ghi chú |
 |---|---|---|
 | RiceLeafBD Sylhet, Mendeley kx9rx8p2mz; RiceLeafBD Dhaka, Mendeley sjkptpgv79 | huấn luyện model cuối và kiểm tra ngoài | Bangladesh, ảnh điện thoại ngoài ruộng |
 | Sethy, Mendeley fwcj7stb8r (Ấn Độ) | kiểm tra ngoài | 300×300, chỉ khoảng 1.600 nhóm ảnh độc lập trong 5.900 file |
 | Daffodil, Mendeley g7tcwvshff (Bangladesh) | kiểm tra ngoài | chỉ ảnh gốc; ảnh lưu ở nhiều lớp bị loại |
+| BanglaRiceLeaf, Harvard Dataverse doi:10.7910/DVN/XAOBYW (Bangladesh, CC0) | kiểm tra ngoài, thử gộp 7 nguồn | 4.152 ảnh 640×480; không có Brown Spot; Bacterial Leaf Streak làm bộ bệnh lạ |
+| Dhan-Shomadhan, Mendeley znsxdctwtt (Bangladesh) | kiểm tra ngoài, thử gộp 7 nguồn | 1.106 ảnh nền trắng và nền ruộng; Tungro, Leaf Scald làm bộ bệnh lạ |
 | Mendeley z4hx2v3ywc | kiểm tra khoảng cách chụp | ảnh toàn cây, không phải cận cảnh lá |
 | Zenodo 8418217, Quach et al. (FPT Cần Thơ, Việt Nam) | kiểm tra ngoài 5 lớp | 3.154 ảnh **sâu hại** ĐBSCL, Viện Lúa ĐBSCL kiểm nhãn |
 | Paddy Doctor (Kaggle, Ấn Độ) | chưa tải | cần token Kaggle và chấp nhận điều khoản cuộc thi; giấy phép chưa xác nhận |

@@ -1,0 +1,236 @@
+[
+  {
+    "architecture": "resnet50",
+    "variant": "hold-bangla",
+    "seeds": [
+      1
+    ],
+    "test_photos": [
+      3097
+    ],
+    "ood_photos": [
+      1055
+    ],
+    "test_macro_f1": [
+      0.5727
+    ],
+    "test_accuracy": [
+      0.6371
+    ],
+    "test_balanced_accuracy": [
+      0.6853
+    ],
+    "test_ece": [
+      0.2396
+    ],
+    "test_nll": [
+      1.3123
+    ],
+    "test_aurc": [
+      0.1935
+    ],
+    "b1_risk": [
+      0.1111
+    ],
+    "b1_coverage": [
+      0.3168
+    ],
+    "b1_ood": [
+      0.2692
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.5658
+    ],
+    "seconds_per_epoch": [
+      92.15
+    ],
+    "best_epoch": [
+      35
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261017-153812-resnet50-loso-v5.hold-bangla.s1"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "hold-daff",
+    "seeds": [
+      1
+    ],
+    "test_photos": [
+      1412
+    ],
+    "ood_photos": [
+      231
+    ],
+    "test_macro_f1": [
+      0.2856
+    ],
+    "test_accuracy": [
+      0.6494
+    ],
+    "test_balanced_accuracy": [
+      0.4622
+    ],
+    "test_ece": [
+      0.2705
+    ],
+    "test_nll": [
+      1.7788
+    ],
+    "test_aurc": [
+      0.2132
+    ],
+    "b1_risk": [
+      0.2083
+    ],
+    "b1_coverage": [
+      0.4965
+    ],
+    "b1_ood": [
+      0.2641
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.5511
+    ],
+    "seconds_per_epoch": [
+      98.93
+    ],
+    "best_epoch": [
+      30
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261017-191615-resnet50-loso-v5.hold-daff.s1"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "hold-dhan",
+    "seeds": [
+      1
+    ],
+    "test_photos": [
+      666
+    ],
+    "ood_photos": [
+      396
+    ],
+    "test_macro_f1": [
+      0.1133
+    ],
+    "test_accuracy": [
+      0.2853
+    ],
+    "test_balanced_accuracy": [
+      0.2508
+    ],
+    "test_ece": [
+      0.6278
+    ],
+    "test_nll": [
+      3.704
+    ],
+    "test_aurc": [
+      0.6195
+    ],
+    "b1_risk": [
+      0.5455
+    ],
+    "b1_coverage": [
+      0.3964
+    ],
+    "b1_ood": [
+      0.5556
+    ],
+    "b2_risk": [],
+    "b2_coverage": [],
+    "b2_ood": [],
+    "temperature": [
+      0.5694
+    ],
+    "seconds_per_epoch": [
+      104.92
+    ],
+    "best_epoch": [
+      27
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261017-163301-resnet50-loso-v5.hold-dhan.s1"
+    ]
+  },
+  {
+    "architecture": "resnet50",
+    "variant": "hold-sethy",
+    "seeds": [
+      1
+    ],
+    "test_photos": [
+      4534
+    ],
+    "ood_photos": [
+      1308
+    ],
+    "test_macro_f1": [
+      0.4313
+    ],
+    "test_accuracy": [
+      0.6936
+    ],
+    "test_balanced_accuracy": [
+      0.686
+    ],
+    "test_ece": [
+      0.1678
+    ],
+    "test_nll": [
+      1.2307
+    ],
+    "test_aurc": [
+      0.124
+    ],
+    "b1_risk": [
+      0.0787
+    ],
+    "b1_coverage": [
+      0.4202
+    ],
+    "b1_ood": [
+      0.3341
+    ],
+    "b2_risk": [
+      0.0803
+    ],
+    "b2_coverage": [
+      0.4259
+    ],
+    "b2_ood": [
+      0.3402
+    ],
+    "temperature": [
+      0.5787
+    ],
+    "seconds_per_epoch": [
+      92.49
+    ],
+    "best_epoch": [
+      34
+    ],
+    "parameters_millions": 23.52,
+    "cpu_ms_median": 56.4,
+    "runs": [
+      "20261017-182059-resnet50-loso-v5.hold-sethy.s1"
+    ]
+  }
+]
