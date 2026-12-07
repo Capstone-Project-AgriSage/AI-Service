@@ -1,25 +1,28 @@
-# Python
+# Model weights are downloaded, never committed (see README).
+weights/*.pt
+
+# Python / tooling
 __pycache__/
-*.py[cod]
-.venv/
 .pytest_cache/
-.ruff_cache/
-*.egg-info/
+.venv/
+*.pyc
 
-# Datasets: downloaded by training/download.py, never committed
-data/
-
-# Training runs and exported models are large; share them through releases, not git
-runs/
-artifacts/*
-!artifacts/README.md
-
-# Local settings
-.env
-*.local.json
-
-# Editors / OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# Local leftovers of the old rice classifier (datasets, runs, artifacts); kept on disk, never committed.
+/agrisage_ai/
+/artifacts/
+/data/
+/research/
+/results/
+/runs/
+/splits/
+/training/
+/tests/*
+!/tests/test_contract.py
+/scripts/*
+!/scripts/__init__.py
+!/scripts/check_weights.py
+!/scripts/smoke_test.py
+/docs/*
+!/docs/MODEL_CARD.md
+!/docs/UPGRADE_0.2.0_vi.md
+!/docs/threshold_table_lodo_3class_ensemble.csv
