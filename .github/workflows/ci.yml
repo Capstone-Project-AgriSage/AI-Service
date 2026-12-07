@@ -14,11 +14,15 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements*.txt
-      # CPU wheels are enough: the tests build tiny untrained models and never need a GPU.
+          cache-dependency-path: requirements.txt
+      # CPU wheels are enough: the contract tests run with STUB=1 and never load the weights.
       - name: Install PyTorch (CPU)
-        run: pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
+        run: pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: grep -v -E "^(torch|torchvision)" requirements.txt > ci-requirements.txt && pip install -r ci-requirements.txt
       - name: Test
-        run: python -m pytest
+        env:
+          STUB: "1"
+        run: python -m pytest tests
+      - name: Build image
+        run: docker build -t agrisage-dragonfruit-ai:ci .

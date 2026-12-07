@@ -1,0 +1,156 @@
+{
+  "name": "agrisage-dragonfruit-stem-classifier",
+  "version": "0.2.0",
+  "framework": "pytorch",
+  "architecture": "vit_base_patch16_224",
+  "timm_model": "vit_base_patch16_224.augreg_in21k_ft_in1k",
+  "input_width": 224,
+  "input_height": 224,
+  "resize": "direct resize to 224x224 (bilinear), no crop; apply EXIF orientation first",
+  "mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "std": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "class_order": [
+    "healthy",
+    "stem_canker",
+    "anthracnose"
+  ],
+  "class_labels_backend": [
+    "HEALTHY",
+    "DRAGONFRUIT_STEM_CANKER",
+    "DRAGONFRUIT_ANTHRACNOSE"
+  ],
+  "training": {
+    "datasets": [
+      "01_stem",
+      "04_rf_resnet50",
+      "10_dfmod"
+    ],
+    "n_images": 2167,
+    "per_class": {
+      "healthy": 1262,
+      "stem_canker": 672,
+      "anthracnose": 233
+    },
+    "epochs": 6,
+    "batch_size": 32,
+    "weight_decay": 0.01,
+    "lr": 3e-05,
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "recipe": "same as 0.1.0, 3 classes, class-weighted CE"
+  },
+  "weights_files": [
+    {
+      "file": "vit_b16_dragonfruit_3class_s0.pt",
+      "sha256": "621b8108e0e786e8e9c924c71885c43cfde6df948bc8b898ea76c91664dd6483",
+      "bytes": 343266403,
+      "seed": 0
+    },
+    {
+      "file": "vit_b16_dragonfruit_3class_s1.pt",
+      "sha256": "29a3ec1e507b644825a7ffee17de484e9d99d1a824f80a506ac2d40e6c24e4b2",
+      "bytes": 343266403,
+      "seed": 1
+    },
+    {
+      "file": "vit_b16_dragonfruit_3class_s2.pt",
+      "sha256": "e52d60509a36c9c04d66fedaef38ff861e802827cf7124fcebab95407c679301",
+      "bytes": 343266403,
+      "seed": 2
+    }
+  ],
+  "ensemble": {
+    "method": "mean of softmax probabilities of the models in weights_files",
+    "members": 3
+  },
+  "calibration": {
+    "method": "none",
+    "note": "The mean of the three softmax outputs is used as is. Tempering the averaged probabilities (T fitted on the other two datasets) lowered ECE on dataset 01 (0.024 to 0.017) but raised it on 04 (0.067 to 0.074) and 10 (0.012 to 0.051), so it is not applied."
+  },
+  "suggested_policy": {
+    "minimum_confidence": 0.8,
+    "minimum_margin": null,
+    "top_k": 3,
+    "basis": "docs/threshold_table_lodo_3class_ensemble.csv (3-seed ensemble, leave-one-dataset-out). With three classes a confidence >= 0.7 already forces margin (p1-p2) >= 0.4, so a margin below 0.4 changes nothing; leave it null. At 0.8: answered 92.2/67.3/97.6% of images, wrong in 2.0/10.7/0.2% of the answered ones (datasets 01/04/10). At 0.7: 96.8/75.9/98.5% answered, 4.3/13.4/0.2% wrong. 0.8 chosen because a wrong confident answer shows the wrong treatment, and a plain synthetic green image reached 0.78 (healthy) with this ensemble. Team decision."
+  },
+  "lodo_metrics": {
+    "note": "Ensemble of 3 seeds, trained on two datasets, tested on the third. Anthracnose exists only in datasets 01 and 04.",
+    "datasets": {
+      "01_stem": {
+        "n": 218.0,
+        "macroF1": 0.911,
+        "binary_healthy_vs_stem_AUROC": 1.0,
+        "ECE": 0.0239,
+        "healthy->anthr": 0.0,
+        "stem->anthr": 0.0,
+        "anthr->stem": 11.0,
+        "healthy_recall": 1.0,
+        "healthy_precision": 1.0,
+        "healthy_AUROC_ovr": 1.0,
+        "stem_canker_recall": 1.0,
+        "stem_canker_precision": 0.703,
+        "stem_canker_AUROC_ovr": 0.99,
+        "anthracnose_recall": 0.833,
+        "anthracnose_precision": 1.0,
+        "anthracnose_AUROC_ovr": 0.969
+      },
+      "04_rf_resnet50": {
+        "n": 904.0,
+        "macroF1": 0.735,
+        "binary_healthy_vs_stem_AUROC": 0.983,
+        "ECE": 0.0671,
+        "healthy->anthr": 14.0,
+        "stem->anthr": 59.0,
+        "anthr->stem": 70.0,
+        "healthy_recall": 0.852,
+        "healthy_precision": 0.84,
+        "healthy_AUROC_ovr": 0.978,
+        "stem_canker_recall": 0.85,
+        "stem_canker_precision": 0.838,
+        "stem_canker_AUROC_ovr": 0.896,
+        "anthracnose_recall": 0.497,
+        "anthracnose_precision": 0.532,
+        "anthracnose_AUROC_ovr": 0.83
+      },
+      "10_dfmod": {
+        "n": 1045.0,
+        "macroF1": 0.982,
+        "binary_healthy_vs_stem_AUROC": 0.999,
+        "ECE": 0.0117,
+        "healthy->anthr": 0.0,
+        "stem->anthr": 2.0,
+        "anthr->stem": 0.0,
+        "healthy_recall": 0.995,
+        "healthy_precision": 0.999,
+        "healthy_AUROC_ovr": 0.999,
+        "stem_canker_recall": 0.975,
+        "stem_canker_precision": 0.958,
+        "stem_canker_AUROC_ovr": 0.999,
+        "anthracnose_recall": null,
+        "anthracnose_precision": 0.0,
+        "anthracnose_AUROC_ovr": null
+      }
+    }
+  },
+  "known_limits": {
+    "anthracnose_other_source": "With dataset 04 held out (anthracnose learned from the 66 images of dataset 01 only) anthracnose recall is 0.50 and 42% of its images are answered stem canker. With dataset 01 held out recall is 0.83.",
+    "misc_into_anthracnose": "Dataset 04 held out: 6.7% of healthy and 11.2% of stem-canker images are answered anthracnose.",
+    "not_tested": [
+      "non-stem photos (leaf, fruit, whole plant, objects)",
+      "field photos from the product users",
+      "other dragon-fruit stem diseases"
+    ]
+  },
+  "weights_note": "The three weight files (343 MB each) are NOT in the repository. Put them in ./weights; the service checks each sha256."
+}

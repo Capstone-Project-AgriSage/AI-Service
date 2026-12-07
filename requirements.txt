@@ -1,7 +1,11 @@
-# What the inference service needs. PyTorch is installed separately (see README) because the
-# right wheel depends on the machine: CUDA for training, CPU-only is enough to serve.
-fastapi==0.118.0
-uvicorn==0.37.0
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
 python-multipart==0.0.20
-pillow==11.3.0
-numpy==2.3.3
+pillow==11.1.0
+numpy==2.2.1
+timm==1.0.12
+torch==2.5.1
+torchvision==0.20.1
+# tests
+pytest==8.3.4
+httpx==0.28.1

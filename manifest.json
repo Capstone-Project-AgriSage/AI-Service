@@ -1,0 +1,23 @@
+{
+  "name": "agrisage-dragonfruit-stem-classifier",
+  "version": "0.2.0",
+  "framework": "pytorch",
+  "architecture": "vit_base_patch16_224",
+  "modelStorageUrl": "https://drive.google.com/drive/folders/16APWegjDAtOpkiqaWLx5DbbqegmUJ74O",
+  "inputWidth": 224,
+  "inputHeight": 224,
+  "classLabels": [
+    "HEALTHY",
+    "DRAGONFRUIT_STEM_CANKER",
+    "DRAGONFRUIT_ANTHRACNOSE"
+  ],
+  "metrics": {
+    "note": "3-seed ensemble, leave-one-dataset-out. The delivered models are trained on all three datasets and have no held-out score.",
+    "anthracnoseRecallHeldOut01": 0.833,
+    "anthracnoseRecallHeldOut04": 0.497,
+    "stemCankerRecallHeldOut01": 1.0,
+    "stemCankerRecallHeldOut04": 0.85,
+    "stemCankerRecallHeldOut10": 0.975,
+    "ensembleMembers": 3
+  }
+}

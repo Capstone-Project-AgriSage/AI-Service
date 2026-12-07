@@ -1,14 +1,7 @@
-.git
-.github
-.venv
-__pycache__
-*.pyc
-.pytest_cache
-data
-runs
-artifacts
-results
-splits
-tests
-training
-docs
+# Only the service goes into the image; weights are mounted at run time.
+*
+!app/
+!model_config.json
+!manifest.json
+!requirements.txt
+**/__pycache__
